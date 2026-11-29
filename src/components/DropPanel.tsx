@@ -83,69 +83,80 @@ export default function DropPanel({
   return (
     <div>
       <span className="section-label mb-3">Coming Soon</span>
-      <h1 className="mb-4 !text-2xl sm:!text-3xl">{name}</h1>
-      <p className="mb-2 text-2xl font-bold text-[var(--text-primary)]">{formatPrice(priceCents)}</p>
-      {editionSize !== null && (
-        <p className="mb-6 text-xs uppercase tracking-widest text-[var(--text-muted)]">
-          Limited edition of {editionSize}
-        </p>
-      )}
-
-      <p className="mb-4 text-sm text-[var(--text-body)]">
-        Drops {formatDropMoment(launchAt)}
-      </p>
-
-      <div className="mb-8 grid max-w-sm grid-cols-4 gap-2" aria-live="off">
-        {(parts ?? [{ label: "Days" }, { label: "Hours" }, { label: "Min" }, { label: "Sec" }]).map(
-          (part) => (
-            <div key={part.label} className="border border-[var(--border)] py-3 text-center">
-              <p className="font-[family-name:var(--font-block)] text-3xl leading-none text-[var(--text-primary)]">
-                {"value" in part ? String(part.value).padStart(2, "0") : "--"}
-              </p>
-              <p className="mt-1 text-[10px] uppercase tracking-widest text-[var(--text-muted)]">
-                {part.label}
-              </p>
-            </div>
-          ),
+      <h1 className="mb-3 !text-2xl sm:!text-3xl">{name}</h1>
+      <div className="mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className="text-2xl font-bold text-[var(--text-primary)]">{formatPrice(priceCents)}</span>
+        {editionSize !== null && (
+          <span className="text-xs uppercase tracking-widest text-[var(--text-muted)]">
+            Limited edition of {editionSize}
+          </span>
         )}
       </div>
 
-      {status === "done" ? (
-        <p className="border-l-2 border-[var(--accent)] pl-3 text-sm text-[var(--text-primary)]">
-          You&rsquo;re on the list. We&rsquo;ll email you the moment it drops.
+      {/* The countdown: big numerals split by hairlines, between two rules.
+          Same quiet black-and-cream language as the banner and collection
+          tiles, rather than boxed tiles. */}
+      <div className="border-y border-[var(--border)] py-6">
+        <p className="mb-5 text-[11px] uppercase tracking-[0.25em] text-[var(--text-muted)]">
+          Drops {formatDropMoment(launchAt)}
         </p>
-      ) : (
-        <form onSubmit={submit} className="max-w-md">
-          <p className="mb-3 text-sm text-[var(--text-body)]">
-            Get an email the moment it drops. Hand-finished pieces go fast.
+        <div className="grid grid-cols-4" role="timer" aria-label={`Time until ${name} drops`}>
+          {(parts ?? [{ label: "Days" }, { label: "Hours" }, { label: "Min" }, { label: "Sec" }]).map(
+            (part, index) => (
+              <div
+                key={part.label}
+                className={index === 0 ? "pr-3" : "border-l border-[var(--border)] px-3"}
+              >
+                <p className="font-[family-name:var(--font-block)] text-5xl leading-none tabular-nums text-[var(--text-primary)] sm:text-6xl">
+                  {"value" in part ? String(part.value).padStart(2, "0") : "--"}
+                </p>
+                <p className="mt-2 text-[10px] uppercase tracking-[0.25em] text-[var(--text-muted)]">
+                  {part.label}
+                </p>
+              </div>
+            ),
+          )}
+        </div>
+      </div>
+
+      <div className="mt-8">
+        {status === "done" ? (
+          <p className="text-sm uppercase tracking-widest text-[var(--accent)]">
+            You&rsquo;re on the list &middot; We&rsquo;ll email you the moment it drops
           </p>
-          <div className="flex gap-2">
-            <label htmlFor="drop-email" className="sr-only">
-              Email address
-            </label>
-            {/* text-base (16px): smaller makes iOS Safari zoom on focus. */}
-            <input
-              id="drop-email"
-              type="email"
-              required
-              autoComplete="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Your email"
-              disabled={status === "sending"}
-              className="h-12 min-w-0 flex-1 border border-[var(--border)] bg-transparent px-3 text-base text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] disabled:opacity-50"
-            />
-            <button type="submit" disabled={status === "sending"} className="btn-primary h-12 shrink-0">
-              {status === "sending" ? "…" : "Notify me"}
-            </button>
-          </div>
-          {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
-          <p className="mt-2 text-xs text-[var(--text-muted)]">
-            One email when it drops. Nothing else.
-          </p>
-        </form>
-      )}
+        ) : (
+          <form onSubmit={submit} className="max-w-md">
+            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-[var(--text-body)]">
+              Get first access
+            </p>
+            <p className="mb-3 text-sm text-[var(--text-muted)]">
+              One email the moment it drops. Hand-finished pieces go fast.
+            </p>
+            <div className="flex gap-3">
+              <label htmlFor="drop-email" className="sr-only">
+                Email address
+              </label>
+              {/* text-base (16px): smaller makes iOS Safari zoom on focus. */}
+              <input
+                id="drop-email"
+                type="email"
+                required
+                autoComplete="email"
+                inputMode="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Your email"
+                disabled={status === "sending"}
+                className="h-12 min-w-0 flex-1 border-0 border-b border-[var(--border)] bg-transparent px-1 text-base text-[var(--text-primary)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] disabled:opacity-50"
+              />
+              <button type="submit" disabled={status === "sending"} className="btn-primary h-12 shrink-0">
+                {status === "sending" ? "…" : "Notify me"}
+              </button>
+            </div>
+            {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+          </form>
+        )}
+      </div>
     </div>
   );
 }

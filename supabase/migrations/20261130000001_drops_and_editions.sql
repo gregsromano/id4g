@@ -29,3 +29,9 @@ create index if not exists product_waitlist_pending
 -- service-role key can read or write. It is a list of customer emails.
 alter table product_waitlist enable row level security;
 alter table product_waitlist force row level security;
+
+-- Where the next drop's countdown shows, each switchable in the admin:
+-- a homepage "Next Drop" section, the top banner, and the drop's shop card.
+alter table site_settings add column if not exists drop_countdown_home boolean not null default true;
+alter table site_settings add column if not exists drop_countdown_banner boolean not null default false;
+alter table site_settings add column if not exists drop_countdown_card boolean not null default true;
