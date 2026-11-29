@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 
 import { listActiveProducts } from "@/lib/products";
 import { listLifestyleImages } from "@/lib/lifestyle";
 import { listingPriceLabels } from "@/lib/product";
 import { getSiteSettings } from "@/lib/settings";
 import { absoluteUrl, jsonLdScript, SITE_NAME } from "@/lib/seo";
+import { VERSES } from "@/lib/verses";
 import EmailPopup from "@/components/EmailPopup";
 import LifestyleGallery from "@/components/LifestyleGallery";
 import ProductQuickView from "@/components/ProductQuickView";
@@ -214,6 +216,30 @@ export default async function Home() {
               )}
             </>
           )}
+        </div>
+      </section>
+
+      {/* The verses behind the designs — links the verse pages from the
+          page Google weighs most, and gives shoppers the story. */}
+      <section id="verses" className="border-b border-[var(--border)]">
+        <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+          <span className="section-label mb-3">Scripture</span>
+          <h2 className="mb-10 text-4xl sm:text-5xl">The Verses Behind the Designs</h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {VERSES.map((verse) => (
+              <li key={verse.slug}>
+                <Link
+                  href={`/verses/${verse.slug}`}
+                  className="block h-full border border-[var(--border)] p-5 transition-colors hover:border-[var(--accent)]"
+                >
+                  <span className="text-xs uppercase tracking-widest text-[var(--text-muted)]">
+                    {verse.reference}
+                  </span>
+                  <span className="mt-1 block text-[var(--text-primary)]">{verse.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

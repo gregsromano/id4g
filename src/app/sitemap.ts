@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
 
+import { isVideoUrl } from "@/lib/media";
 import { listActiveProducts } from "@/lib/products";
-import { SITE_URL } from "@/lib/seo";
+import { absoluteUrl, SITE_URL } from "@/lib/seo";
 import { VERSES } from "@/lib/verses";
 
 /**
@@ -65,6 +66,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(product.updatedAt),
       changeFrequency: "weekly" as const,
       priority: 0.8,
+      // Image sitemap: the product photos (not videos), so Google Images
+      // can find them. Absolute, since some are site-relative paths.
+      images: [...product.images]
+        .sort((a, b) => a.position - b.position)
+        .filter((image) => !isVideoUrl(image.url))
+        .map((image) => absoluteUrl(image.url)),
     }));
   } catch (error) {
     console.error("[sitemap] failed to list products", error);
