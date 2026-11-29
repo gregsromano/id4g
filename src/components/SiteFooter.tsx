@@ -2,8 +2,16 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { SiteMapSection } from "@/lib/nav-links";
+import FooterSignup from "@/components/FooterSignup";
 
-export default function SiteFooter({ sections }: { sections: SiteMapSection[] }) {
+export default function SiteFooter({
+  sections,
+  signupPercentOff,
+}: {
+  sections: SiteMapSection[];
+  /** The welcome discount; null hides the sign-up (popup switched off in admin). */
+  signupPercentOff: number | null;
+}) {
   const year = new Date().getFullYear();
 
   return (
@@ -63,6 +71,14 @@ export default function SiteFooter({ sections }: { sections: SiteMapSection[] })
           </div>
         </nav>
       </div>
+
+      {signupPercentOff !== null && (
+        <div className="border-t border-[var(--border)]">
+          <div className="mx-auto max-w-6xl px-6 py-8">
+            <FooterSignup percentOff={signupPercentOff} />
+          </div>
+        </div>
+      )}
 
       <div className="border-t border-[var(--border)]">
         <div className="mx-auto max-w-6xl px-6 py-3">

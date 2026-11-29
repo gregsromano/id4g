@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { siteMapSections, visibleNavLinks } from "@/lib/nav-links";
 import { getSiteSettings, liveBanner } from "@/lib/settings";
+import { WELCOME_PERCENT_OFF } from "@/lib/subscribers";
 
 /** Google Analytics 4 measurement ID. */
 const GA_ID = "G-BD5PFM2HKH";
@@ -33,7 +34,7 @@ export default async function StoreLayout({
   // disappears from every page at once, rather than lingering on pages that
   // were prerendered at build time until the next deploy.
   await connection();
-  const { hiddenNavItems, banner, saleBadge } = await getSiteSettings();
+  const { hiddenNavItems, banner, saleBadge, emailPopupEnabled } = await getSiteSettings();
 
   return (
     <CartProvider>
@@ -70,7 +71,12 @@ export default async function StoreLayout({
       >
         <SiteHeader links={visibleNavLinks(hiddenNavItems)} banner={liveBanner(banner)} />
         {children}
-        <SiteFooter sections={siteMapSections(hiddenNavItems)} />
+        {/* The footer sign-up shares the popup's on/off switch: /api/subscribe
+            refuses requests while it is off, so the form would only fail. */}
+        <SiteFooter
+          sections={siteMapSections(hiddenNavItems)}
+          signupPercentOff={emailPopupEnabled ? WELCOME_PERCENT_OFF : null}
+        />
         <CartDrawer />
       </div>
     </CartProvider>
