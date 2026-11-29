@@ -23,7 +23,7 @@ export default function SiteFooter({
             alt="ID4G — I'm Down For The Gospel"
             width={640}
             height={620}
-            className="h-9 w-9"
+            className="h-9 w-9 object-contain"
           />
           <span className="text-sm font-bold uppercase tracking-widest text-[var(--text-body)]">
             I&rsquo;m Down For The Gospel

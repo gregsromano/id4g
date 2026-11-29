@@ -85,6 +85,15 @@ export default function ProductQuickView({
                     alt={image.alt}
                     width={800}
                     height={800}
+                    // The size it's actually shown at, so phones download a
+                    // right-sized photo instead of the largest one: compact
+                    // cards are half the screen on phones and a fifth of the
+                    // 1104px column on desktop; full cards a third.
+                    sizes={
+                      compact
+                        ? "(min-width: 1024px) 260px, (min-width: 640px) 33vw, 50vw"
+                        : "(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
+                    }
                     className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.04]"
                     // Zooms a photo with empty space around its subject until
                     // the subject fills the square — measured per photo, so

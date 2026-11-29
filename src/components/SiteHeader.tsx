@@ -50,7 +50,11 @@ export default function SiteHeader({
             alt="ID4G — I'm Down For The Gospel"
             width={640}
             height={620}
-            className={`transition-[width,height] duration-200 ${
+            // Above the fold on every page: load it first, not lazily. And
+            // object-contain: the file is 640x620, so a square box would
+            // stretch it slightly.
+            priority
+            className={`object-contain transition-[width,height] duration-200 ${
               scrolled ? "h-12 w-12 md:h-16 md:w-16" : "h-20 w-20 md:h-26 md:w-26"
             }`}
           />
