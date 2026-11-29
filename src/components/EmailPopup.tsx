@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { welcomeCodeNote } from "@/lib/welcome-code";
+
 /**
  * Homepage email capture: address in, one-time 15% code out.
  *
@@ -87,6 +89,7 @@ export default function EmailPopup() {
   const [status, setStatus] = useState<Status>("idle");
   const [code, setCode] = useState<string | null>(null);
   const [repeat, setRepeat] = useState(false);
+  const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -142,6 +145,7 @@ export default function EmailPopup() {
 
       setCode(data.code);
       setRepeat(Boolean(data.alreadySubscribed));
+      setNote(welcomeCodeNote(data.expiresAt ?? null, data.saleEndsAt ?? null));
       setStatus("done");
       markSignedUp();
     } catch {
@@ -204,7 +208,7 @@ export default function EmailPopup() {
             <p className="mt-3 text-sm text-[var(--text-body)]">
               {repeat
                 ? "You already have a code — here it is again."
-                : "Use this code at checkout. One use, expires in 30 days."}
+                : note}
             </p>
 
             <button

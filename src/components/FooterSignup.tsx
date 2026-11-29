@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { welcomeCodeNote } from "@/lib/welcome-code";
+
 /**
  * Email sign-up in the footer of every storefront page.
  *
@@ -18,6 +20,7 @@ export default function FooterSignup({ percentOff }: { percentOff: number }) {
   const [status, setStatus] = useState<Status>("idle");
   const [code, setCode] = useState<string | null>(null);
   const [repeat, setRepeat] = useState(false);
+  const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
@@ -39,6 +42,7 @@ export default function FooterSignup({ percentOff }: { percentOff: number }) {
       }
       setCode(data.code);
       setRepeat(Boolean(data.alreadySubscribed));
+      setNote(welcomeCodeNote(data.expiresAt ?? null, data.saleEndsAt ?? null));
       setStatus("done");
     } catch {
       setError("Could not reach the server. Please try again.");
@@ -56,6 +60,7 @@ export default function FooterSignup({ percentOff }: { percentOff: number }) {
           {repeat ? "You're already on the list. Your code: " : "You're in. Your code for "}
           {!repeat && `${percentOff}% off your first order: `}
           <span className="font-mono tracking-widest text-[var(--accent)]">{code}</span>
+          {!repeat && <span className="mt-1 block text-[var(--text-muted)]">{note}</span>}
         </p>
       ) : (
         <>

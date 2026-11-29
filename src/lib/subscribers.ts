@@ -1,6 +1,8 @@
 import "server-only";
 
 import { createDiscountCode } from "./discounts";
+import { sitewideSaleStatus } from "./product";
+import { getSiteSettings } from "./settings";
 import { assertServiceRoleConfigured, getSupabaseAdmin } from "./supabase";
 
 /**
@@ -30,7 +32,18 @@ export const SMS_CONSENT_TEXT =
   "I agree to receive recurring automated marketing text messages from ID4G at the number provided. Consent is not a condition of purchase. Msg & data rates may apply. Reply STOP to unsubscribe.";
 
 export type SubscribeResult =
-  | { ok: true; code: string; alreadySubscribed: boolean }
+  | {
+      ok: true;
+      code: string;
+      alreadySubscribed: boolean;
+      /**
+       * New codes only: when the code stops working (ISO), and, when a
+       * site-wide sale is on, when that sale ends — codes can't be used on
+       * sale items, so the code is only usable after it.
+       */
+      expiresAt?: string;
+      saleEndsAt?: string | null;
+    }
   | { ok: false; message: string };
 
 /**
@@ -189,8 +202,21 @@ export async function subscribeEmail(input: SubscribeInput): Promise<SubscribeRe
   }
 
   const code = `WELCOME-${randomSuffix()}`;
+  // Checkout turns promo codes off whenever the cart has a sale price in it
+  // (api/checkout), and a site-wide sale puts every item on sale. A code
+  // that started its 30 days during the sale could lapse before it was ever
+  // usable, so the 30 days count from the sale's end instead. An open-ended
+  // sale (no end date) has nothing to count from and falls back to now.
+  const { sitewideSale } = await getSiteSettings();
+  const saleStatus = sitewideSaleStatus(sitewideSale);
+  const saleEndsMs =
+    (saleStatus === "live" || saleStatus === "scheduled") && sitewideSale.endsAt
+      ? Date.parse(sitewideSale.endsAt)
+      : NaN;
+  const saleEndsAt = Number.isFinite(saleEndsMs) && saleEndsMs > Date.now() ? saleEndsMs : null;
   const expiresAt =
-    Math.floor(Date.now() / 1000) + WELCOME_VALID_DAYS * 24 * 60 * 60;
+    Math.floor(Math.max(Date.now(), saleEndsAt ?? 0) / 1000) +
+    WELCOME_VALID_DAYS * 24 * 60 * 60;
 
   // max_redemptions 1 is what makes this genuinely one-time: Stripe refuses
   // the second redemption, so a code that gets screenshotted and posted
@@ -222,7 +248,13 @@ export async function subscribeEmail(input: SubscribeInput): Promise<SubscribeRe
     });
   }
 
-  return { ok: true, code, alreadySubscribed: false };
+  return {
+    ok: true,
+    code,
+    alreadySubscribed: false,
+    expiresAt: new Date(expiresAt * 1000).toISOString(),
+    saleEndsAt: saleEndsAt === null ? null : new Date(saleEndsAt).toISOString(),
+  };
 }
 
 export type Subscriber = {

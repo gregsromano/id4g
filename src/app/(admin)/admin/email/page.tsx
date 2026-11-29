@@ -19,7 +19,9 @@ export default async function AdminEmailPage() {
         <h1 className="!text-4xl mt-1 text-[var(--text-primary)]">Email signups</h1>
         <p className="mt-3 max-w-xl text-sm text-[var(--text-muted)]">
           The homepage popup trades {WELCOME_PERCENT_OFF}% off for an email address.
-          Each person gets their own code that works once and expires after 30 days,
+          Each person gets their own code that works once and expires after 30 days
+          (counted from the end of a site-wide sale, if one is on, since codes don't work on
+          sale items),
           so a code that gets shared publicly is still only worth one order. The codes
           are real Stripe promotion codes — they also show on the Discounts page.
         </p>
