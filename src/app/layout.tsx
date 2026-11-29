@@ -18,9 +18,12 @@ const montserrat = Montserrat({
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.id4g.com";
 
-const TITLE = "I'm Down For The Gospel — Greg Romano Art";
+// Leads with what people actually search ("Christian streetwear") rather than
+// the brand name, which nobody searches for yet. ~60 chars so Google shows it
+// whole; the description stays under ~155 for the same reason.
+const TITLE = "Christian Streetwear & Faith Apparel | I'm Down For The Gospel";
 const DESCRIPTION =
-  "A limited-edition t-shirt drop for Christians who count the cost and follow anyway. Wearable art by Greg Romano.";
+  "Hand-made Christian streetwear by artist Greg Romano — Bible verse tees, hoodies and one-of-one pieces for believers who count the cost and follow anyway.";
 
 export const metadata: Metadata = {
   // Required for the relative openGraph/twitter image paths below to resolve
