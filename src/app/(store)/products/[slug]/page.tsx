@@ -13,6 +13,7 @@ import { getSiteSettings } from "@/lib/settings";
 import { listApprovedReviews, reviewSummary } from "@/lib/reviews";
 import { getProductBySlug, listActiveProducts } from "@/lib/products";
 import { absoluteUrl, categoryPage, jsonLdScript, SITE_NAME, toMetaDescription } from "@/lib/seo";
+import { verseForProduct } from "@/lib/verses";
 import DescriptionText from "@/components/DescriptionText";
 import ProductGallery from "@/components/ProductGallery";
 import ProductPurchasePanel from "@/components/ProductPurchasePanel";
@@ -107,6 +108,9 @@ export default async function ProductDetailPage({
   // "You may also like": same category first, then the rest of the catalog.
   // Links between product pages help Google find and rank them, and keep a
   // shopper browsing instead of bouncing back to search.
+  // Link to the page about the verse this design carries, if it has one.
+  const verse = verseForProduct(product.slug);
+
   const others = catalog.filter((p) => p.id !== product.id);
   const related = [
     ...others.filter((p) => p.category === product.category),
@@ -273,6 +277,14 @@ export default async function ProductDetailPage({
               html={product.description}
               className="max-w-2xl text-lg text-[var(--text-body)]"
             />
+            {verse && (
+              <Link
+                href={`/verses/${verse.slug}`}
+                className="mt-6 inline-block text-sm text-[var(--accent)] underline-offset-4 hover:underline"
+              >
+                Read about {verse.reference} &rarr;
+              </Link>
+            )}
           </div>
         )}
       </section>

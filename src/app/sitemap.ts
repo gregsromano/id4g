@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { listActiveProducts } from "@/lib/products";
 import { SITE_URL } from "@/lib/seo";
+import { VERSES } from "@/lib/verses";
 
 /**
  * sitemap.xml, generated from the live catalog.
@@ -28,6 +29,12 @@ const STATIC_ROUTES: {
   { path: "/shop/tees", changeFrequency: "weekly", priority: 0.7 },
   { path: "/shop/hoodies", changeFrequency: "weekly", priority: 0.7 },
   { path: "/shop/hats", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/verses", changeFrequency: "monthly", priority: 0.6 },
+  ...VERSES.map((verse) => ({
+    path: `/verses/${verse.slug}`,
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  })),
   { path: "/about", changeFrequency: "monthly", priority: 0.6 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.5 },
   { path: "/sitemap", changeFrequency: "monthly", priority: 0.3 },

@@ -79,7 +79,13 @@ export function siteMapSections(hiddenIds: string[]): SiteMapSection[] {
   const byId = (ids: string[]) => links.filter((link) => ids.includes(link.id));
 
   return [
-    { heading: "Shop", links: byId(["home", "shop", "one-of-one"]) },
+    {
+      heading: "Shop",
+      links: [
+        ...byId(["home", "shop", "one-of-one"]),
+        { id: "verses", label: "The Verses", href: "/verses" },
+      ],
+    },
     { heading: "Company", links: byId(["about", "contact", "custom-orders"]) },
     {
       heading: "Legal",
