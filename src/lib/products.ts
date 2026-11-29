@@ -530,6 +530,28 @@ export async function setProductSaleEnabled(id: string, enabled: boolean): Promi
   if (error) fail("set product sale enabled", error);
 }
 
+/**
+ * One price for the whole product: the base price and every variant's price,
+ * which is what checkout actually charges. Variant rows are updated in place,
+ * so their ids (referenced by carts and past orders) and skus are untouched.
+ */
+export async function setProductPriceEverywhere(id: string, priceCents: number): Promise<void> {
+  assertServiceRoleConfigured();
+  const now = new Date().toISOString();
+
+  const { error } = await getSupabaseAdmin()
+    .from("products")
+    .update({ price_cents: priceCents, updated_at: now })
+    .eq("id", id);
+  if (error) fail("update product price", error);
+
+  const { error: variantError } = await getSupabaseAdmin()
+    .from("product_variants")
+    .update({ price_cents: priceCents, updated_at: now })
+    .eq("product_id", id);
+  if (variantError) fail("update variant prices", variantError);
+}
+
 export async function setProductSold(id: string, sold: boolean): Promise<void> {
   assertServiceRoleConfigured();
 

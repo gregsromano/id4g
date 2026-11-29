@@ -16,6 +16,7 @@ import {
   replaceVariants,
   setCoverImage,
   setProductImages,
+  setProductPriceEverywhere,
   setProductSaleEnabled,
   setProductSold,
   setProductStatus,
@@ -580,6 +581,50 @@ export async function turnOnProductSaleAction(
   revalidateProduct(id, product.slug);
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+/**
+ * The products table's inline Price and Shipping edits. Price sets the base
+ * price AND every size's price — the table shows variant prices, and those
+ * are what Stripe charges — so a per-size price difference is flattened;
+ * the table warns about that before saving.
+ */
+export async function updateProductMoneyAction(
+  id: string,
+  field: "price" | "shipping",
+  dollars: string,
+): Promise<{ error: string } | { ok: true; cents: number }> {
+  await requireAdmin();
+  if (typeof id !== "string" || !UUID_RE.test(id)) return { error: "Missing product." };
+  if (field !== "price" && field !== "shipping") return { error: "Unknown field." };
+
+  const cents = parsePriceDollars(dollars);
+  if (cents === null) return { error: "Enter an amount like 49.99." };
+
+  const product = await getProductWithVariants(id);
+  if (!product) return { error: "Product not found." };
+
+  try {
+    if (field === "shipping") {
+      await updateProduct(id, { shippingCents: cents });
+    } else {
+      if (cents < MIN_SALE_PRICE_CENTS) return { error: "Price must be at least $0.50." };
+      // Same rule the editor's Save enforces (parseSale): a saved sale price
+      // must stay below the regular price, even while the sale is ended or off.
+      if (product.salePriceCents !== null && cents <= product.salePriceCents) {
+        return {
+          error: `Must be above the sale price (${(product.salePriceCents / 100).toFixed(2)}). Change the sale first.`,
+        };
+      }
+      await setProductPriceEverywhere(id, cents);
+    }
+  } catch {
+    return { error: "Could not save that. Try again." };
+  }
+
+  revalidateProduct(id, product.slug);
+  revalidatePath("/", "layout");
+  return { ok: true, cents };
 }
 
 export async function setProductSoldAction(formData: FormData): Promise<void> {

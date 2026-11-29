@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { reorderProductsAction } from "@/app/(admin)/admin/products/actions";
 import { formatPrice, livePercentOff, saleStatus, type SitewideSale } from "@/lib/product";
 import { isVideoUrl } from "@/lib/media";
+import InlineMoneyCell from "./InlineMoneyCell";
 import MoveButtons from "./MoveButtons";
 import type { AdminProductSummary, ProductFilter } from "@/lib/products";
 
@@ -30,6 +31,58 @@ function CoverThumb({ url, alt }: { url: string; alt: string }) {
     );
   }
   return <Image src={url} alt={alt} fill className="object-cover" />;
+}
+
+/** "49.99" for an input's starting value — no "$", no thousands separator. */
+function centsToDollars(cents: number): string {
+  return (cents / 100).toFixed(2);
+}
+
+/**
+ * The clickable Price and Shipping amounts, shared by the desktop row and the
+ * mobile card. Saving updates the row in place: the table keeps its own copy
+ * of the products for drag order, so a server refresh alone wouldn't show it.
+ */
+function MoneyCell({
+  product,
+  field,
+  onChange,
+  onEditingChange,
+}: {
+  product: AdminProductSummary;
+  field: "price" | "shipping";
+  onChange: (patch: Partial<AdminProductSummary>) => void;
+  onEditingChange?: (editing: boolean) => void;
+}) {
+  if (field === "shipping") {
+    return (
+      <InlineMoneyCell
+        productId={product.id}
+        field="shipping"
+        display={product.shippingCents === 0 ? "Free" : formatPrice(product.shippingCents)}
+        initialDollars={centsToDollars(product.shippingCents)}
+        onSaved={(cents) => onChange({ shippingCents: cents })}
+        onEditingChange={onEditingChange}
+      />
+    );
+  }
+
+  const isRange = product.minPriceCents !== product.maxPriceCents;
+  return (
+    <InlineMoneyCell
+      productId={product.id}
+      field="price"
+      display={
+        isRange
+          ? `${formatPrice(product.minPriceCents)} – ${formatPrice(product.maxPriceCents)}`
+          : formatPrice(product.minPriceCents)
+      }
+      initialDollars={centsToDollars(product.minPriceCents)}
+      warning={isRange ? "Sizes have different prices. This sets them all to one." : undefined}
+      onSaved={(cents) => onChange({ priceCents: cents, minPriceCents: cents, maxPriceCents: cents })}
+      onEditingChange={onEditingChange}
+    />
+  );
 }
 
 /**
@@ -71,6 +124,9 @@ export default function ProductsTable({
   const [products, setProducts] = useState(initialProducts);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  // A row with an open price/shipping input can't be dragged, or selecting
+  // the text in the input would pick the whole row up instead.
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [justSaved, setJustSaved] = useState(false);
   const wasPending = useRef(false);
@@ -95,6 +151,10 @@ export default function ProductsTable({
       return next;
     });
     setJustSaved(false);
+  }
+
+  function patchProduct(id: string, patch: Partial<AdminProductSummary>) {
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   }
 
   function handleDrop(targetIndex: number) {
@@ -177,6 +237,7 @@ export default function ProductsTable({
               <Th>Category</Th>
               <Th>Status</Th>
               <Th>Price</Th>
+              <Th>Shipping</Th>
               <Th>Sale</Th>
               <Th>Variants</Th>
             </tr>
@@ -187,7 +248,7 @@ export default function ProductsTable({
               return (
                 <tr
                   key={product.id}
-                  draggable
+                  draggable={editingId !== product.id}
                   onDragStart={() => setDragIndex(index)}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -243,9 +304,20 @@ export default function ProductsTable({
                     </span>
                   </Td>
                   <Td>
-                    {product.minPriceCents === product.maxPriceCents
-                      ? formatPrice(product.minPriceCents)
-                      : `${formatPrice(product.minPriceCents)} – ${formatPrice(product.maxPriceCents)}`}
+                    <MoneyCell
+                      product={product}
+                      field="price"
+                      onChange={(patch) => patchProduct(product.id, patch)}
+                      onEditingChange={(on) => setEditingId(on ? product.id : null)}
+                    />
+                  </Td>
+                  <Td>
+                    <MoneyCell
+                      product={product}
+                      field="shipping"
+                      onChange={(patch) => patchProduct(product.id, patch)}
+                      onEditingChange={(on) => setEditingId(on ? product.id : null)}
+                    />
                   </Td>
                   <Td>
                     <SaleCell product={product} now={now} sitewidePercent={sitewidePercent} />
@@ -284,11 +356,21 @@ export default function ProductsTable({
                     <span className="mt-0.5 block text-xs text-[var(--text-muted)]">
                       /{product.slug}
                     </span>
-                    <p className="mt-2 text-sm text-[var(--text-body)]">
-                      {product.minPriceCents === product.maxPriceCents
-                        ? formatPrice(product.minPriceCents)
-                        : `${formatPrice(product.minPriceCents)} – ${formatPrice(product.maxPriceCents)}`}
-                    </p>
+                    <div className="mt-2 flex flex-wrap items-start gap-x-6 gap-y-2 text-sm text-[var(--text-body)]">
+                      <MoneyCell
+                        product={product}
+                        field="price"
+                        onChange={(patch) => patchProduct(product.id, patch)}
+                      />
+                      <span className="flex items-start gap-1">
+                        <span className="text-[var(--text-muted)]">Ship</span>
+                        <MoneyCell
+                          product={product}
+                          field="shipping"
+                          onChange={(patch) => patchProduct(product.id, patch)}
+                        />
+                      </span>
+                    </div>
                     <p className="mt-1 text-xs uppercase tracking-widest text-[var(--text-muted)]">
                       {product.status} · {product.variantCount} variant
                       {product.variantCount === 1 ? "" : "s"}
