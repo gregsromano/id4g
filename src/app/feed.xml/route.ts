@@ -49,7 +49,7 @@ const COLORS_BY_SLUG: Record<string, string> = {
   "saved-forgiven-blessed-hoodie": "Black",
   "cross-beanie": "Black",
   "cross-crown-snapback-hat": "Black",
-  "blessed-tee": "Red",
+  "blessed-tee": "Pink",
   "custom-made-light-and-dark-hoodie": "Cream/Black",
   "id4g-mystery-bag": "Assorted",
 };
