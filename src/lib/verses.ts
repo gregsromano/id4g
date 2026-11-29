@@ -48,7 +48,11 @@ export const VERSES: Verse[] = [
       "It might be the most-quoted verse in the Bible, and it's easy to let familiar words go flat. But read it slowly: so loved. Gave. Whoever. God didn't wait for us to get it together. He gave first, and the offer is open to anyone.",
       "That's what “Jesus got my back” means to me. Not that life gets easy, but that the most important thing is already settled. The front of this piece keeps John 3:16 clean and simple. The back carries a portrait of Jesus wearing the crown of thorns, because that love cost Him something.",
     ],
-    productSlugs: ["jesus-john-316", "jesus-got-my-back-hoodie"],
+    productSlugs: [
+      "jesus-john-316",
+      "jesus-got-my-back-hoodie",
+      "jesus-got-my-back-bling-crown-tee",
+    ],
   },
   {
     slug: "psalm-34-18",
