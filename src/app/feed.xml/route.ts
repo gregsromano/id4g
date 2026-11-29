@@ -1,3 +1,4 @@
+import { isUpcoming } from "@/lib/drops";
 import { isVideoUrl } from "@/lib/media";
 import {
   currentPriceCents,
@@ -79,7 +80,9 @@ export async function GET() {
   const variants = await listVariantsForProducts(products.map((p) => p.id));
   const now = Date.now();
 
-  const items = products.flatMap((product) => {
+  // Coming-soon drops stay out until they launch: Google and Meta treat a
+  // listing as buyable now, and these aren't.
+  const items = products.filter((product) => !isUpcoming(product, now)).flatMap((product) => {
     const photos = [...product.images]
       .sort((a, b) => a.position - b.position)
       .filter((img) => !isVideoUrl(img.url));

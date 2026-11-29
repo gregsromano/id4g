@@ -35,6 +35,8 @@ type Props = {
   liveSalePriceCents?: number | null;
   /** The site-wide percent off when that sale is live right now, else null. Also decided on the server. */
   livePercentOff?: number | null;
+  /** "Limited edition of N", when set in the admin. */
+  editionSize?: number | null;
 };
 
 export default function ProductPurchasePanel({
@@ -48,6 +50,7 @@ export default function ProductPurchasePanel({
   sold,
   liveSalePriceCents = null,
   livePercentOff = null,
+  editionSize = null,
 }: Props) {
   const { addItem } = useCart();
   const isOneOfOne = category === "One of One";
@@ -166,7 +169,12 @@ export default function ProductPurchasePanel({
           what the page is about. The `!` overrides globals.css's h1 rule
           (clamp(56px, 9vw, 118px), unlayered so it beats a plain Tailwind
           utility) — same trick the About page's h1 uses. */}
-      <h1 className="mb-6 !text-2xl sm:!text-3xl">{name}</h1>
+      <h1 className={`${editionSize ? "mb-2" : "mb-6"} !text-2xl sm:!text-3xl`}>{name}</h1>
+      {editionSize !== null && (
+        <p className="mb-6 text-xs uppercase tracking-widest text-[var(--text-muted)]">
+          Limited edition of {editionSize}
+        </p>
+      )}
 
       <div className="mb-8 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span

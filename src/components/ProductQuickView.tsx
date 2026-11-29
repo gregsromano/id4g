@@ -15,6 +15,7 @@ export default function ProductQuickView({
   name,
   priceLabel,
   compareAtLabel,
+  dropLabel,
   image,
   sold,
   compact,
@@ -26,6 +27,8 @@ export default function ProductQuickView({
   compareAtLabel?: string | null;
   /** Accepted (listingPriceLabels supplies it) but no longer drawn on cards; see the comment on the photo. */
   saleTagLabel?: string | null;
+  /** "Drops Dec 12" on a coming-soon drop (listingPriceLabels supplies it). */
+  dropLabel?: string | null;
   image: QuickViewImage | undefined;
   sold?: boolean;
   /** Smaller card for the homepage's dense 5-across rows. */
@@ -92,6 +95,15 @@ export default function ProductQuickView({
             )}
 
             {sold && <SoldOverlay size="sm" />}
+            {dropLabel && (
+              <span
+                className={`absolute left-2 top-2 bg-black/80 font-bold uppercase tracking-widest text-white ${
+                  compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-xs"
+                }`}
+              >
+                {dropLabel}
+              </span>
+            )}
             {/* No SALE tag on the photo: a tag on every card read as a
                 discount store. The struck-through regular price below
                 still shows the saving. */}

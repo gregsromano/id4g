@@ -546,3 +546,45 @@ export async function sendCheckoutRecovery(input: {
     text,
   });
 }
+
+/**
+ * "It's live" — to someone who tapped Notify me on a drop, sent once it
+ * launches (lib/waitlist.ts). They asked for exactly this email, but it is
+ * still promotional in content, so it carries the mailing address like the
+ * checkout reminder. Returns whether it went out, so a failure can be retried.
+ */
+export async function sendDropLive(input: {
+  /** The waitlist row id: one email per signup, even if called twice. */
+  key: string;
+  email: string;
+  productName: string;
+  productUrl: string;
+}): Promise<boolean> {
+  if (!process.env.ORDER_EMAIL_FROM) {
+    console.warn("[order-email] drop email skipped: ORDER_EMAIL_FROM not set", { key: input.key });
+    return false;
+  }
+  const subject = `It's live: ${input.productName}`;
+  const address = STORE_MAILING_ADDRESS ? `\n\nID4G · ${STORE_MAILING_ADDRESS}` : "";
+  const text = [
+    `${input.productName} just dropped.`,
+    "",
+    "You asked us to let you know. Every piece is hand-finished, so quantities are limited.",
+    "",
+    `Shop it now: ${input.productUrl}`,
+    "",
+    `You're getting this because you tapped "Notify me" on id4g.com. It's a one-time email.${address}`,
+  ].join("\n");
+  const html = brandedEmail(`
+      <h1 style="margin:0 0 10px;font-size:24px">${esc(input.productName)} just dropped</h1>
+      <p style="margin:0 0 12px;color:#444;line-height:1.5">You asked us to let you know. Every piece is hand-finished, so quantities are limited.</p>
+      <p style="margin:22px 0"><a href="${esc(input.productUrl)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px">Shop it now</a></p>
+      <p style="margin:0;color:#999;font-size:12px;line-height:1.5">You're getting this because you tapped &ldquo;Notify me&rdquo; on id4g.com. It's a one-time email.${STORE_MAILING_ADDRESS ? `<br>ID4G · ${esc(STORE_MAILING_ADDRESS)}` : ""}</p>`);
+  return sendEmail("drop-live", input.key, {
+    to: [input.email],
+    replyTo: process.env.ORDER_REPLY_TO || notifyAddresses()[0] || null,
+    subject,
+    html,
+    text,
+  });
+}

@@ -1,3 +1,4 @@
+import { isUpcoming } from "./drops";
 import type { CheckoutVariant } from "./products";
 import { customVersionPriceCents, priceWithSale, shippingWithSale, type SitewideSale } from "./product";
 import { CUSTOM_VERSION_PRICE_CENTS } from "./product-options";
@@ -49,6 +50,8 @@ export function regularLinePriceCents(variant: CheckoutVariant, customNote: stri
 export function isPurchasable(variant: CheckoutVariant, productId: string, customNote: string): boolean {
   if (variant.productId !== productId) return false;
   if (variant.product.status !== "active") return false;
+  // A drop that hasn't launched can't be bought yet, whatever the page says.
+  if (isUpcoming(variant.product)) return false;
   if (variant.product.sold && !customNote) return false;
   return true;
 }

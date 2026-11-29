@@ -7,6 +7,8 @@ import ImageReorderGrid from "@/components/admin/ImageReorderGrid";
 import SeoField from "@/components/admin/SeoField";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import SaleFields from "@/components/admin/SaleFields";
+import DropFields from "@/components/admin/DropFields";
+import { waitlistCount } from "@/lib/waitlist";
 import SaveButton from "@/components/admin/SaveButton";
 import SizeOptionsField from "@/components/admin/SizeOptionsField";
 import UnsavedChangesForm, { GuardedLink } from "@/components/admin/UnsavedChangesForm";
@@ -28,6 +30,7 @@ export default async function AdminProductEditPage({
 }) {
   const { id } = await params;
   const product = await getProductWithVariants(id);
+  const waiting = product ? await waitlistCount(product.id) : 0;
 
   if (!product) notFound();
 
@@ -189,6 +192,24 @@ export default async function AdminProductEditPage({
               saleEnabled={product.saleEnabled}
               productId={product.id}
               regularPriceCents={product.priceCents}
+            />
+          </div>
+        </section>
+
+        {/* Drop + limited edition — inside the same form, saved by the top
+            Save button. */}
+        <section className="mt-6 border border-[var(--border)] p-6">
+          <span className="section-label">Drop &amp; limited edition</span>
+          <p className="mt-2 max-w-prose text-sm text-[var(--text-muted)]">
+            Set a launch date to show this piece as coming soon, with a countdown and a
+            &ldquo;Notify me&rdquo; signup. It goes on sale by itself at that moment, and
+            everyone who signed up gets an email.
+          </p>
+          <div className="mt-4">
+            <DropFields
+              launchAt={product.launchAt}
+              editionSize={product.editionSize}
+              waitlistCount={waiting}
             />
           </div>
         </section>

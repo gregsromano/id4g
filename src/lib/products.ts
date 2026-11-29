@@ -69,6 +69,13 @@ export type Product = {
   saleShippingCents: number | null;
   /** The sale's on/off switch; off keeps it saved but not applied. */
   saleEnabled: boolean;
+  /**
+   * Drop date (ISO). While in the future the product shows as coming soon
+   * and can't be bought; see lib/drops.ts. Null = on sale normally.
+   */
+  launchAt: string | null;
+  /** "Limited edition of N" label. A label only: stock isn't counted. */
+  editionSize: number | null;
   options: ProductOption[];
   images: ProductImage[];
   /** Manual storefront display order — lower shows first. */
@@ -113,6 +120,8 @@ const PRODUCT_COLUMNS = [
   "sale_ends_at",
   "sale_shipping_cents",
   "sale_enabled",
+  "launch_at",
+  "edition_size",
   "options",
   "images",
   "position",
@@ -150,6 +159,8 @@ type ProductRow = {
   sale_ends_at: string | null;
   sale_shipping_cents: number | null;
   sale_enabled: boolean | null;
+  launch_at: string | null;
+  edition_size: number | null;
   options: unknown;
   images: unknown;
   position: number;
@@ -188,6 +199,8 @@ function toProduct(row: ProductRow): Product {
     saleEndsAt: row.sale_ends_at,
     saleShippingCents: row.sale_shipping_cents,
     saleEnabled: row.sale_enabled ?? true,
+    launchAt: row.launch_at,
+    editionSize: row.edition_size,
     options: Array.isArray(row.options) ? (row.options as ProductOption[]) : [],
     images: Array.isArray(row.images) ? (row.images as ProductImage[]) : [],
     position: row.position,
@@ -496,6 +509,8 @@ export type ProductPatch = Partial<{
   saleStartsAt: string | null;
   saleEndsAt: string | null;
   saleShippingCents: number | null;
+  launchAt: string | null;
+  editionSize: number | null;
   options: ProductOption[];
 }>;
 
@@ -518,6 +533,8 @@ export async function updateProduct(id: string, patch: ProductPatch): Promise<vo
   if (patch.saleStartsAt !== undefined) row.sale_starts_at = patch.saleStartsAt;
   if (patch.saleEndsAt !== undefined) row.sale_ends_at = patch.saleEndsAt;
   if (patch.saleShippingCents !== undefined) row.sale_shipping_cents = patch.saleShippingCents;
+  if (patch.launchAt !== undefined) row.launch_at = patch.launchAt;
+  if (patch.editionSize !== undefined) row.edition_size = patch.editionSize;
   if (patch.options !== undefined) row.options = patch.options;
 
   const { error } = await getSupabaseAdmin().from("products").update(row).eq("id", id);
@@ -918,6 +935,7 @@ export type CheckoutVariant = {
     saleEndsAt: string | null;
     saleShippingCents: number | null;
     saleEnabled: boolean;
+    launchAt: string | null;
   };
 };
 
@@ -936,7 +954,7 @@ export async function getVariantsForCheckout(
   const { data, error } = await getSupabaseAdmin()
     .from("product_variants")
     .select(
-      `id, product_id, option_values, price_cents, products (id, name, slug, status, sold, currency, shipping_cents, tax_code, weight_oz, options, sale_price_cents, sale_starts_at, sale_ends_at, sale_shipping_cents, sale_enabled)`,
+      `id, product_id, option_values, price_cents, products (id, name, slug, status, sold, currency, shipping_cents, tax_code, weight_oz, options, sale_price_cents, sale_starts_at, sale_ends_at, sale_shipping_cents, sale_enabled, launch_at)`,
     )
     .in("id", variantIds);
 
@@ -963,6 +981,7 @@ export async function getVariantsForCheckout(
       sale_ends_at: string | null;
       sale_shipping_cents: number | null;
       sale_enabled: boolean | null;
+      launch_at: string | null;
     } | null;
   };
 
@@ -993,6 +1012,7 @@ export async function getVariantsForCheckout(
         saleEndsAt: row.products.sale_ends_at,
         saleShippingCents: row.products.sale_shipping_cents,
         saleEnabled: row.products.sale_enabled ?? true,
+        launchAt: row.products.launch_at,
         options: Array.isArray(row.products.options)
           ? (row.products.options as ProductOption[])
           : [],

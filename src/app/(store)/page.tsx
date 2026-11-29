@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { after } from "next/server";
 
 import { isVideoUrl } from "@/lib/media";
 import { listActiveProducts } from "@/lib/products";
@@ -9,6 +10,7 @@ import { listingPriceLabels } from "@/lib/product";
 import { getSiteSettings } from "@/lib/settings";
 import { absoluteUrl, jsonLdScript, SITE_NAME } from "@/lib/seo";
 import { VERSES } from "@/lib/verses";
+import { notifyLaunchedDrops } from "@/lib/waitlist";
 import EmailPopup from "@/components/EmailPopup";
 import LifestyleGallery from "@/components/LifestyleGallery";
 import ProductQuickView from "@/components/ProductQuickView";
@@ -42,6 +44,15 @@ export default async function Home() {
     listLifestyleImages(),
     getSiteSettings(),
   ]);
+
+  // Email the waitlist of any drop that has launched, after the response.
+  after(async () => {
+    try {
+      await notifyLaunchedDrops();
+    } catch (error) {
+      console.error("[drops] notify failed", error);
+    }
+  });
 
   // "Shop by collection" tiles: each shows the cover photo of the first
   // piece in that collection, in the admin's shop order, so the tiles stay

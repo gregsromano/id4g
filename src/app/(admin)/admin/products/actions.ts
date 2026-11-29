@@ -258,10 +258,17 @@ export async function saveProductDetails(formData: FormData): Promise<void> {
     MAX_META_DESCRIPTION_LENGTH,
   );
 
+  // Drop date and edition size (DropFields). Blank clears either.
+  const launchAt = parseIsoTimestamp(formData.get("launch_at"));
+  if (launchAt === "invalid") throw new Error("Invalid launch date");
+  const editionSize = parseOptionalInt(formData.get("edition_size"));
+
   await updateProduct(id, {
     name,
     slug,
     description,
+    launchAt,
+    editionSize: editionSize && editionSize > 0 ? editionSize : null,
     priceCents,
     shippingCents,
     weightOz,

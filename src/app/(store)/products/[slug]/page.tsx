@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 
 import {
   currentPriceCents,
@@ -14,6 +15,9 @@ import { listApprovedReviews, reviewSummary } from "@/lib/reviews";
 import { getProductBySlug, listActiveProducts } from "@/lib/products";
 import { absoluteUrl, categoryPage, jsonLdScript, SITE_NAME, toMetaDescription } from "@/lib/seo";
 import { verseForProduct } from "@/lib/verses";
+import { isUpcoming } from "@/lib/drops";
+import { notifyLaunchedDrops } from "@/lib/waitlist";
+import DropPanel from "@/components/DropPanel";
 import DescriptionText from "@/components/DescriptionText";
 import ProductGallery from "@/components/ProductGallery";
 import ProductPurchasePanel from "@/components/ProductPurchasePanel";
@@ -100,6 +104,18 @@ export default async function ProductDetailPage({
 
   if (!product) notFound();
 
+  // A drop that hasn't launched: countdown + "Notify me" instead of the buy
+  // panel. And once any drop has launched, email its waitlist — after the
+  // response, so it never slows the page.
+  const upcoming = isUpcoming(product);
+  after(async () => {
+    try {
+      await notifyLaunchedDrops();
+    } catch (error) {
+      console.error("[drops] notify failed", error);
+    }
+  });
+
   const [reviews, ratings] = await Promise.all([
     listApprovedReviews(product.id),
     reviewSummary(product.id),
@@ -173,9 +189,11 @@ export default async function ProductDetailPage({
       // Schema.org wants a decimal string, not cents.
       price: (currentPriceCents(product, sitewideSale) / 100).toFixed(2),
       availability:
-        product.status === "active"
+        product.status === "active" && !upcoming
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
+      // When a coming-soon drop becomes available.
+      ...(upcoming && product.launchAt ? { availabilityStarts: product.launchAt } : {}),
       itemCondition: "https://schema.org/NewCondition",
       // Shipping and returns: Google's free product listings flag offers
       // without them. Checkout ships to the US only (see api/checkout).
@@ -258,6 +276,15 @@ export default async function ProductDetailPage({
               supports and left this column empty once scrolled. On phones
               the order is unchanged: photos, buy, then description. */}
           <div>
+            {upcoming && product.launchAt ? (
+              <DropPanel
+                productId={product.id}
+                name={product.name}
+                launchAt={product.launchAt}
+                priceCents={currentPriceCents(product, sitewideSale)}
+                editionSize={product.editionSize}
+              />
+            ) : (
             <ProductPurchasePanel
               productId={product.id}
               name={product.name}
@@ -273,7 +300,9 @@ export default async function ProductDetailPage({
               sold={product.sold}
               liveSalePriceCents={saleStatus(product) === "live" ? product.salePriceCents : null}
               livePercentOff={livePercentOff(sitewideSale)}
+              editionSize={product.editionSize}
             />
+            )}
 
             {product.description && (
               <DescriptionText

@@ -1,3 +1,4 @@
+import { formatDropDay, isUpcoming } from "./drops";
 import { CUSTOM_VERSION_PRICE_CENTS } from "./product-options";
 import { windowStatus } from "./schedule";
 
@@ -105,7 +106,7 @@ export function priceWithSale(
   return applySales(regularCents, productSale, livePercentOff(sitewide, now));
 }
 
-type PricedProduct = { priceCents: number; sold?: boolean } & Partial<SaleWindow>;
+type PricedProduct = { priceCents: number; sold?: boolean; launchAt?: string | null } & Partial<SaleWindow>;
 
 /**
  * A made-to-order custom version of a one-of-one: its flat price, less the
@@ -158,13 +159,21 @@ export function listingPriceLabels(
   product: PricedProduct,
   sitewide?: SitewideSale | null,
   now: number = Date.now(),
-): { priceLabel: string; compareAtLabel: string | null; saleTagLabel: string | null } {
+): {
+  priceLabel: string;
+  compareAtLabel: string | null;
+  saleTagLabel: string | null;
+  /** "Drops Dec 12" for a coming-soon drop, else null. */
+  dropLabel: string | null;
+} {
   const compareAt = compareAtPriceCents(product, sitewide, now);
   const current = currentPriceCents(product, sitewide, now);
   return {
     priceLabel: formatPrice(current),
     compareAtLabel: compareAt === null ? null : formatPrice(compareAt),
     saleTagLabel: compareAt === null ? null : saleTagLabel(compareAt, current),
+    dropLabel:
+      product.launchAt && isUpcoming(product, now) ? `Drops ${formatDropDay(product.launchAt)}` : null,
   };
 }
 
