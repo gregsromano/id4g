@@ -81,6 +81,12 @@ export function siteMapSections(hiddenIds: string[]): SiteMapSection[] {
   return [
     { heading: "Shop", links: byId(["home", "shop", "one-of-one"]) },
     { heading: "Company", links: byId(["about", "contact", "custom-orders"]) },
-    { heading: "Legal", links: [{ id: "privacy", label: "Privacy Policy", href: "/privacy" }] },
+    {
+      heading: "Legal",
+      links: [
+        { id: "returns", label: "Shipping & Returns", href: "/returns" },
+        { id: "privacy", label: "Privacy Policy", href: "/privacy" },
+      ],
+    },
   ].filter((section) => section.links.length > 0);
 }

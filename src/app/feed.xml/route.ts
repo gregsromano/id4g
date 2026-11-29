@@ -23,6 +23,10 @@ export const dynamic = "force-dynamic";
 const TAXONOMY_HATS = 173; // Apparel & Accessories > Clothing Accessories > Hats
 const TAXONOMY_CLOTHING = 1604; // Apparel & Accessories > Clothing
 
+/** Business days to make a custom version of a one-of-one before it ships. */
+const CUSTOM_MIN_HANDLING_DAYS = 10;
+const CUSTOM_MAX_HANDLING_DAYS = 20;
+
 function xml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -85,6 +89,12 @@ export async function GET() {
       tag("g:age_group", "adult"),
       tag("g:gender", "unisex"),
       `<g:shipping>${tag("g:country", "US")}${tag("g:price", money(shipping, product.currency))}</g:shipping>`,
+      // A sold one-of-one only sells its made-to-order custom version, which
+      // takes up to a month to make (see /returns). Everything else uses the
+      // account's 7–10 business-day handling time set in Merchant Center.
+      ...(product.sold
+        ? [tag("g:min_handling_time", CUSTOM_MIN_HANDLING_DAYS), tag("g:max_handling_time", CUSTOM_MAX_HANDLING_DAYS)]
+        : []),
     ];
     return `<item>${fields.join("")}</item>`;
   });
