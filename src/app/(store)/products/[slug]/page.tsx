@@ -104,6 +104,11 @@ export default async function ProductDetailPage({
   // values the page renders, so it cannot advertise a price the store does
   // not charge.
   const cover = images[0];
+  // Same figure the purchase panel shows, so the listing can't quote a
+  // shipping price the cart doesn't charge.
+  const shippingCents = product.sold
+    ? product.shippingCents
+    : shippingWithSale(product.shippingCents, product);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -126,6 +131,29 @@ export default async function ProductDetailPage({
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
+      // Shipping and returns: Google's free product listings flag offers
+      // without them. Checkout ships to the US only (see api/checkout).
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: {
+          "@type": "MonetaryAmount",
+          value: (shippingCents / 100).toFixed(2),
+          currency: product.currency.toUpperCase(),
+        },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "US" },
+      },
+      // A sold one-of-one only sells its custom version, which is final sale
+      // (the notice in ProductPurchasePanel). No return policy is published
+      // for regular products, so none is claimed for them here.
+      ...(product.sold
+        ? {
+            hasMerchantReturnPolicy: {
+              "@type": "MerchantReturnPolicy",
+              applicableCountry: "US",
+              returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+            },
+          }
+        : {}),
     },
   };
 
@@ -151,7 +179,7 @@ export default async function ProductDetailPage({
           <ProductPurchasePanel
             productId={product.id}
             name={product.name}
-            shippingCents={product.sold ? product.shippingCents : shippingWithSale(product.shippingCents, product)}
+            shippingCents={shippingCents}
             regularShippingCents={product.shippingCents}
             options={product.options}
             variants={product.variants.map((v) => ({

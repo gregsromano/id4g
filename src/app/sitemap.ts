@@ -16,8 +16,18 @@ import { SITE_URL } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 /** Pages that always exist, with how often they realistically change. */
-const STATIC_ROUTES: { path: string; changeFrequency: "daily" | "monthly" | "yearly"; priority: number }[] = [
+const STATIC_ROUTES: {
+  path: string;
+  changeFrequency: "daily" | "weekly" | "monthly" | "yearly";
+  priority: number;
+}[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
+  // Category pages: they list whatever is active, so they change as often as
+  // the catalog does.
+  { path: "/one-of-one", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/shop/tees", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/shop/hoodies", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/shop/hats", changeFrequency: "weekly", priority: 0.7 },
   { path: "/about", changeFrequency: "monthly", priority: 0.6 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.5 },
   { path: "/sitemap", changeFrequency: "monthly", priority: 0.3 },
