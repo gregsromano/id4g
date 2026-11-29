@@ -182,7 +182,9 @@ export default function ProductPurchasePanel({
               <span className="sr-only">Regular price </span>
               {formatPrice(compareAtCents)}
             </span>
-            <span className="bg-[var(--sale-bg,var(--accent))] px-2 py-0.5 text-xs font-bold uppercase tracking-widest text-[var(--sale-fg,var(--on-accent))]">
+            {/* Outlined, not a filled block: quieter, in keeping with the rest
+                of the page. Still the admin's SALE tag color. */}
+            <span className="border border-[var(--sale-bg,var(--accent))] px-2 py-0.5 text-[11px] uppercase tracking-widest text-[var(--sale-bg,var(--accent))]">
               {saleTagLabel(compareAtCents, displayPriceCents)}
             </span>
           </>

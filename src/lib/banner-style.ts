@@ -80,7 +80,7 @@ export function bannerPresentation(style: BannerStyle): {
 } {
   return {
     className: [
-      "px-6 py-2.5 text-center uppercase tracking-widest",
+      "border-t border-white/10 px-6 py-2.5 text-center uppercase tracking-widest",
       BANNER_FONTS[style.font].className,
       BANNER_SIZES[style.size].className,
       style.bold ? "font-bold" : "font-normal",

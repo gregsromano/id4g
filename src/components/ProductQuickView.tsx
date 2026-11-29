@@ -15,7 +15,6 @@ export default function ProductQuickView({
   name,
   priceLabel,
   compareAtLabel,
-  saleTagLabel,
   image,
   sold,
   compact,
@@ -25,7 +24,7 @@ export default function ProductQuickView({
   priceLabel: string;
   /** Regular price, shown struck through, when the product is on sale. */
   compareAtLabel?: string | null;
-  /** Text of the SALE tag, e.g. "20% off sale"; see saleTagLabel in lib/product. */
+  /** Accepted (listingPriceLabels supplies it) but no longer drawn on cards; see the comment on the photo. */
   saleTagLabel?: string | null;
   image: QuickViewImage | undefined;
   sold?: boolean;
@@ -93,15 +92,9 @@ export default function ProductQuickView({
             )}
 
             {sold && <SoldOverlay size="sm" />}
-            {compareAtLabel && (
-              <span
-                className={`absolute left-2 top-2 bg-[var(--sale-bg,var(--accent))] font-bold uppercase tracking-widest text-[var(--sale-fg,var(--on-accent))] ${
-                  compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-xs"
-                }`}
-              >
-                {saleTagLabel ?? "Sale"}
-              </span>
-            )}
+            {/* No SALE tag on the photo: a tag on every card read as a
+                discount store. The struck-through regular price below
+                still shows the saving. */}
           </div>
           <h3
             className={`font-semibold text-[var(--text-primary)] ${

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import { isVideoUrl } from "@/lib/media";
 import { listActiveProducts } from "@/lib/products";
 import { listLifestyleImages } from "@/lib/lifestyle";
 import { listingPriceLabels } from "@/lib/product";
@@ -11,6 +12,14 @@ import { VERSES } from "@/lib/verses";
 import EmailPopup from "@/components/EmailPopup";
 import LifestyleGallery from "@/components/LifestyleGallery";
 import ProductQuickView from "@/components/ProductQuickView";
+
+/** Homepage collection tiles, matched to products by category. */
+const COLLECTIONS = [
+  { title: "One of One", category: "One of One", href: "/one-of-one" },
+  { title: "Hoodies", category: "Hoodie", href: "/shop/hoodies" },
+  { title: "Tees", category: "T-Shirt", href: "/shop/tees" },
+  { title: "Hats", category: "Hat", href: "/shop/hats" },
+];
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +42,21 @@ export default async function Home() {
     listLifestyleImages(),
     getSiteSettings(),
   ]);
+
+  // "Shop by collection" tiles: each shows the cover photo of the first
+  // piece in that collection, in the admin's shop order, so the tiles stay
+  // current as the catalog changes without any images to manage.
+  const collections = COLLECTIONS.map((collection) => {
+    const cover = products
+      .filter((product) => product.category === collection.category)
+      .map((product) =>
+        [...product.images]
+          .sort((a, b) => a.position - b.position)
+          .find((image) => !isVideoUrl(image.url)),
+      )
+      .find((image) => image !== undefined);
+    return { ...collection, cover };
+  }).filter((collection) => collection.cover);
 
   // Organization + WebSite schema: tells search engines the brand behind the
   // store and which name to show, rather than inferring it from the domain.
@@ -174,6 +198,43 @@ export default async function Home() {
           </p>
         </div>
       </section>
+
+      {/* Shop by collection */}
+      {collections.length > 0 && (
+        <section className="border-b border-[var(--border)]">
+          <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+            <span className="section-label mb-3">Collections</span>
+            <h2 className="mb-10 text-4xl sm:text-5xl">Shop by Collection</h2>
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+              {collections.map((collection) => (
+                <Link
+                  key={collection.href}
+                  href={collection.href}
+                  className="group relative block aspect-[4/5] overflow-hidden border border-[var(--border)] bg-[#0d0d0d]"
+                >
+                  {collection.cover && (
+                    <Image
+                      src={collection.cover.url}
+                      alt={collection.cover.alt || collection.title}
+                      fill
+                      sizes="(min-width: 1024px) 270px, 50vw"
+                      className="object-contain p-6 transition-transform duration-500 group-hover:scale-105"
+                    />
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent px-4 pb-4 pt-10">
+                    <p className="font-[family-name:var(--font-block)] text-2xl uppercase leading-none tracking-wide text-white sm:text-3xl">
+                      {collection.title}
+                    </p>
+                    <p className="mt-2 text-[11px] uppercase tracking-widest text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent)]">
+                      Shop now &rarr;
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Shop — product grid */}
       <section id="shop" className="border-b border-[var(--border)]">
