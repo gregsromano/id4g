@@ -304,8 +304,13 @@ export function buildCustomerEmail(details: OrderEmailDetails): { subject: strin
     // No promise of a shipping email: the store doesn't send one (tracking
     // lives in the admin only). Change this if that's ever added.
     : "We'll get it packed and on its way to you.";
-  const customText =
-    "Custom pieces are made to order just for you, so custom orders are final sale and can't be refunded.";
+  // The store's return policy — keep in step with the line under the buy
+  // button in ProductPurchasePanel. Custom orders get their own sentence.
+  const policyText =
+    (hasCustom
+      ? "Custom pieces are made to order just for you, so they're final sale and can't be exchanged. "
+      : "") +
+    "All sales are final, but you can exchange a regular item for a different size within 14 days if it's unworn with tags on (you cover return shipping). Just reply to this email. If anything arrives damaged or wrong, we'll make it right.";
 
   const subject = `Your ID4G order #${ref} is confirmed`;
 
@@ -326,7 +331,8 @@ export function buildCustomerEmail(details: OrderEmailDetails): { subject: strin
     ``,
     ...(pickup ? [] : ["Shipping to:", ...(address.length ? address : ["(address on file)"]), ""]),
     deliveryText,
-    ...(hasCustom ? ["", customText] : []),
+    "",
+    policyText,
     ``,
     `Questions? Just reply to this email.`,
     ``,
@@ -380,11 +386,7 @@ export function buildCustomerEmail(details: OrderEmailDetails): { subject: strin
             }</p><p style="margin:10px 0 0;color:#444">${esc(deliveryText)}</p>`
       }
 
-      ${
-        hasCustom
-          ? `<p style="margin:24px 0 0;padding:10px 12px;background:#f6f6f6;border-left:3px solid #111;font-size:14px;color:#333">${esc(customText)}</p>`
-          : ""
-      }
+      <p style="margin:24px 0 0;padding:10px 12px;background:#f6f6f6;border-left:3px solid #111;font-size:14px;color:#333">${esc(policyText)}</p>
 
       <p style="margin:28px 0 0;line-height:1.5">Questions about your order? Just reply to this email.</p>
     </div>

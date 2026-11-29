@@ -323,10 +323,15 @@ export default function ProductPurchasePanel({
         <span className="text-[var(--accent)]">One of a kind</span> &middot; No
         two pieces are exactly alike
       </p>
-      {/* The store-wide policy. Also stated in the page's Product schema
-          (hasMerchantReturnPolicy), which Google expects to match the page. */}
+      {/* The return policy. Also stated in the page's Product schema
+          (hasMerchantReturnPolicy), which Google expects to match the page —
+          change both together. One-of-ones and their custom versions are
+          made for one person, so they get no size exchange. */}
       <p className="mt-2 text-xs text-[var(--text-muted)]">
-        All sales final &mdash; no returns or refunds.
+        {isOneOfOne
+          ? "Final sale."
+          : "Final sale. Size exchanges within 14 days, unworn with tags on."}{" "}
+        Damaged or wrong item? We&rsquo;ll make it right.
       </p>
     </div>
   );

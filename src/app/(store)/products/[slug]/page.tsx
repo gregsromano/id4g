@@ -142,12 +142,25 @@ export default async function ProductDetailPage({
         },
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "US" },
       },
-      // All sales are final, as the purchase panel tells shoppers.
-      hasMerchantReturnPolicy: {
-        "@type": "MerchantReturnPolicy",
-        applicableCountry: "US",
-        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
-      },
+      // Must match the policy line in ProductPurchasePanel: one-of-ones are
+      // final sale; everything else can be exchanged for another size within
+      // 14 days, by mail, with the customer paying return shipping.
+      hasMerchantReturnPolicy:
+        product.category === "One of One"
+          ? {
+              "@type": "MerchantReturnPolicy",
+              applicableCountry: "US",
+              returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+            }
+          : {
+              "@type": "MerchantReturnPolicy",
+              applicableCountry: "US",
+              returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+              merchantReturnDays: 14,
+              returnMethod: "https://schema.org/ReturnByMail",
+              returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+              refundType: "https://schema.org/ExchangeRefund",
+            },
     },
   };
 
