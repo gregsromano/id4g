@@ -86,7 +86,7 @@ export async function GET() {
     const shipping = product.sold
       ? product.shippingCents
       : shippingWithSale(product.shippingCents, product, now);
-    const isHat = /hat|beanie/i.test(`${product.category ?? ""} ${product.name}`);
+    const isHat = /hat|beanie|headwear/i.test(`${product.category ?? ""} ${product.name}`);
     const color = COLORS_BY_SLUG[product.slug];
 
     // What one listing costs: regular price, and the live price when lower.

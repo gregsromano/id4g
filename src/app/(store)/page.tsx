@@ -18,7 +18,7 @@ const COLLECTIONS = [
   { title: "One of One", category: "One of One", href: "/one-of-one" },
   { title: "Hoodies", category: "Hoodie", href: "/shop/hoodies" },
   { title: "Tees", category: "T-Shirt", href: "/shop/tees" },
-  { title: "Headwear", category: "Hat", href: "/shop/headwear" },
+  { title: "Headwear", category: "Headwear", href: "/shop/headwear" },
 ];
 
 export const dynamic = "force-dynamic";

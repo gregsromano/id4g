@@ -19,7 +19,7 @@ export const PRODUCT_CATEGORIES = [
   "Sweatshirt",
   "Tank Top",
   "Long Sleeve",
-  "Hat",
+  "Headwear",
   "One of One",
   "Other",
 ] as const;

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HeadwearPage() {
-  const products = await listActiveProducts("Hat");
+  const products = await listActiveProducts("Headwear");
 
   return (
     <main className="flex-1 bg-[var(--bg-primary)]">
