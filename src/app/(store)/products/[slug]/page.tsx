@@ -10,6 +10,7 @@ import {
   shippingWithSale,
 } from "@/lib/product";
 import { getSiteSettings } from "@/lib/settings";
+import { listApprovedReviews, reviewSummary } from "@/lib/reviews";
 import { getProductBySlug, listActiveProducts } from "@/lib/products";
 import { absoluteUrl, categoryPage, jsonLdScript, SITE_NAME, toMetaDescription } from "@/lib/seo";
 import DescriptionText from "@/components/DescriptionText";
@@ -97,6 +98,11 @@ export default async function ProductDetailPage({
   ]);
 
   if (!product) notFound();
+
+  const [reviews, ratings] = await Promise.all([
+    listApprovedReviews(product.id),
+    reviewSummary(product.id),
+  ]);
 
   // "You may also like": same category first, then the rest of the catalog.
   // Links between product pages help Google find and rank them, and keep a
@@ -198,6 +204,26 @@ export default async function ProductDetailPage({
               refundType: "https://schema.org/ExchangeRefund",
             },
     },
+    // Stars in Google results. Only approved reviews, all of which are shown
+    // on this page, as Google requires.
+    ...(ratings.count > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: ratings.average.toFixed(1),
+            reviewCount: ratings.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+          review: reviews.slice(0, 10).map((r) => ({
+            "@type": "Review",
+            reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 },
+            author: { "@type": "Person", name: r.authorName },
+            datePublished: r.createdAt.slice(0, 10),
+            ...(r.body ? { reviewBody: r.body } : {}),
+          })),
+        }
+      : {}),
   };
 
   return (
@@ -251,6 +277,41 @@ export default async function ProductDetailPage({
         )}
       </section>
 
+      <section id="reviews" className="border-b border-[var(--border)]">
+        <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
+          <h2 className="text-2xl sm:text-3xl">Reviews</h2>
+          {ratings.count === 0 ? (
+            <p className="mt-4 text-sm text-[var(--text-muted)]">
+              No reviews yet. Customers are invited to review their order after it arrives.
+            </p>
+          ) : (
+            <>
+              <p className="mt-3 text-sm text-[var(--text-body)]">
+                <Stars rating={Math.round(ratings.average)} />{" "}
+                <span className="ml-1">
+                  {ratings.average.toFixed(1)} out of 5 · {ratings.count} review
+                  {ratings.count === 1 ? "" : "s"}
+                </span>
+              </p>
+              <ul className="mt-8 max-w-2xl space-y-8">
+                {reviews.map((r) => (
+                  <li key={r.id} className="border-t border-[var(--border)] pt-6">
+                    <Stars rating={r.rating} />
+                    <p className="mt-1 text-sm text-[var(--text-primary)]">
+                      {r.authorName}
+                      <span className="text-[var(--text-muted)]"> · Verified buyer</span>
+                    </p>
+                    {r.body && (
+                      <p className="mt-3 whitespace-pre-line text-[var(--text-body)]">{r.body}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </section>
+
       {related.length > 0 && (
         <section className="border-b border-[var(--border)]">
           <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
@@ -272,5 +333,14 @@ export default async function ProductDetailPage({
         </section>
       )}
     </main>
+  );
+}
+
+function Stars({ rating }: { rating: number }) {
+  return (
+    <span className="text-lg text-[#f5b301]" aria-label={`${rating} out of 5 stars`}>
+      {"★".repeat(rating)}
+      <span className="text-[var(--border)]">{"★".repeat(5 - rating)}</span>
+    </span>
   );
 }

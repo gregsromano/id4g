@@ -23,7 +23,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/admin/", "/api/", "/success"],
+      disallow: ["/admin", "/admin/", "/api/", "/success", "/review/"],
     },
     sitemap: new URL("/sitemap.xml", SITE_URL).toString(),
     host: SITE_URL,

@@ -203,11 +203,11 @@ async function sendEmail(
   label: string,
   stripeSessionId: string,
   message: { to: string[]; replyTo?: string | null; subject: string; html: string; text: string },
-): Promise<void> {
+): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || message.to.length === 0) {
     console.warn(`[order-email] ${label} skipped: not configured`, { stripe_session_id: stripeSessionId });
-    return;
+    return false;
   }
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -234,12 +234,15 @@ async function sendEmail(
         status: res.status,
         body: (await res.text()).slice(0, 500),
       });
+      return false;
     }
+    return true;
   } catch (error) {
     console.error(`[order-email] ${label} send failed`, {
       stripe_session_id: stripeSessionId,
       message: error instanceof Error ? error.message : String(error),
     });
+    return false;
   }
 }
 
@@ -396,4 +399,149 @@ export function buildCustomerEmail(details: OrderEmailDetails): { subject: strin
   </div></body></html>`;
 
   return { subject, html, text };
+}
+
+/** Header and footer shared by the customer-facing emails below. */
+function brandedEmail(body: string): string {
+  return `<!doctype html><html><body style="margin:0;background:#f2f2f2;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#111">
+  <div style="max-width:560px;margin:0 auto">
+    <div style="background:#050505;padding:22px 28px">
+      <a href="${esc(absoluteUrl("/"))}" style="color:#fff;text-decoration:none;font-size:26px;font-weight:900;letter-spacing:.04em">ID4G</a>
+      <div style="color:#38d6f5;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:2px">I'm Down For The Gospel</div>
+    </div>
+    <div style="background:#fff;padding:28px">${body}</div>
+    <p style="margin:0;padding:18px 28px;font-size:12px;color:#999;text-align:center">
+      <a href="${esc(absoluteUrl("/"))}" style="color:#999">id4g.com</a> · Hand-made · No two pieces are exactly alike
+    </p>
+  </div></body></html>`;
+}
+
+/**
+ * "How's your order?" — sent by /api/cron/review-requests about 10 days after
+ * an order ships. Like the order confirmation, it needs the verified sender
+ * (ORDER_EMAIL_FROM). Returns whether it actually went out, so the job only
+ * marks orders it really emailed.
+ */
+export async function sendReviewRequest(input: {
+  orderId: string;
+  customerName: string | null;
+  customerEmail: string;
+  productNames: string[];
+  reviewUrl: string;
+}): Promise<boolean> {
+  if (!process.env.ORDER_EMAIL_FROM) {
+    console.warn("[order-email] review request skipped: ORDER_EMAIL_FROM not set", { order_id: input.orderId });
+    return false;
+  }
+  const firstName = (input.customerName ?? "").trim().split(/\s+/)[0] || null;
+  const what =
+    input.productNames.length === 1 ? input.productNames[0] : `your ${input.productNames.length} pieces`;
+  const subject = `How's ${what}? Leave a quick review`;
+  const text = [
+    firstName ? `Hi ${firstName},` : "Hi,",
+    "",
+    `Your ID4G order should have arrived by now. How is ${what}?`,
+    "",
+    "A quick review (just a star rating and a sentence or two) helps other believers find pieces they'll love, and means a lot to a small, hand-made brand.",
+    "",
+    `Leave a review: ${input.reviewUrl}`,
+    "",
+    "Something not right? Just reply to this email and we'll make it right.",
+    "",
+    `ID4G — ${absoluteUrl("/")}`,
+  ].join("\n");
+  const html = brandedEmail(`
+      <h1 style="margin:0 0 10px;font-size:24px">How's ${esc(what)}${firstName ? `, ${esc(firstName)}` : ""}?</h1>
+      <p style="margin:0 0 12px;color:#444;line-height:1.5">Your ID4G order should have arrived by now. A quick review (just a star rating and a sentence or two) helps other believers find pieces they'll love, and means a lot to a small, hand-made brand.</p>
+      <p style="margin:22px 0"><a href="${esc(input.reviewUrl)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px">Leave a review</a></p>
+      <p style="margin:0;color:#444;line-height:1.5">Something not right? Just reply to this email and we'll make it right.</p>`);
+  return sendEmail("review-request", input.orderId, {
+    to: [input.customerEmail],
+    replyTo: process.env.ORDER_REPLY_TO || notifyAddresses()[0] || null,
+    subject,
+    html,
+    text,
+  });
+}
+
+/** Tells the owner a review is waiting for approval in /admin/reviews. */
+export async function sendReviewNotification(input: {
+  reviewKey: string;
+  productName: string;
+  authorName: string;
+  rating: number;
+  body: string;
+}): Promise<void> {
+  const stars = "★".repeat(input.rating) + "☆".repeat(5 - input.rating);
+  const adminUrl = absoluteUrl("/admin/reviews");
+  await sendEmail("review-notify", input.reviewKey, {
+    to: notifyAddresses(),
+    subject: `New ${input.rating}-star review to approve: ${input.productName}`,
+    text: `${stars} from ${input.authorName} on ${input.productName}\n\n${input.body || "(no text)"}\n\nApprove or hide it: ${adminUrl}`,
+    html: `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#111;max-width:560px">
+      <p style="font-size:20px;margin:0;color:#e0a100">${stars}</p>
+      <p style="margin:6px 0 0"><strong>${esc(input.authorName)}</strong> on <strong>${esc(input.productName)}</strong></p>
+      <p style="margin:12px 0;line-height:1.5;color:#333">${input.body ? esc(input.body) : "<em>(no text)</em>"}</p>
+      <p><a href="${esc(adminUrl)}" style="display:inline-block;background:#111;color:#fff;padding:10px 16px;text-decoration:none">Approve or hide it</a></p>
+    </div>`,
+  });
+}
+
+/**
+ * The business's postal address. US law (CAN-SPAM) requires one in every
+ * promotional email, which the checkout reminder below is. A PO box or
+ * registered mailbox is fine. While this is null, reminders are not sent.
+ */
+export const STORE_MAILING_ADDRESS: string | null = null;
+
+/**
+ * "You left something in your cart": sent from the Stripe webhook when a
+ * checkout session expires unpaid, only to customers who ticked Stripe's
+ * "keep me updated" box at checkout (consent_collection in /api/checkout).
+ * The button opens Stripe's recovery link, which restores the same cart.
+ */
+export async function sendCheckoutRecovery(input: {
+  stripeSessionId: string;
+  email: string;
+  customerName: string | null;
+  productNames: string[];
+  recoveryUrl: string;
+}): Promise<void> {
+  if (!process.env.ORDER_EMAIL_FROM || !STORE_MAILING_ADDRESS) {
+    console.warn("[order-email] checkout reminder skipped: ORDER_EMAIL_FROM or mailing address not set", {
+      stripe_session_id: input.stripeSessionId,
+    });
+    return;
+  }
+  const firstName = (input.customerName ?? "").trim().split(/\s+/)[0] || null;
+  const what =
+    input.productNames.length === 1 ? input.productNames[0] : `${input.productNames.length} pieces`;
+  const subject = `Still thinking about ${what}?`;
+  const optOut = "You're getting this because you opted in to ID4G emails at checkout. Reply \"unsubscribe\" and we won't email you again.";
+  const text = [
+    firstName ? `Hi ${firstName},` : "Hi,",
+    "",
+    `You left ${what} in your cart. Every piece is hand-made in small batches, so we can't promise it'll be here later.`,
+    "",
+    `Finish your order: ${input.recoveryUrl}`,
+    "",
+    "Questions about sizing or anything else? Just reply to this email.",
+    "",
+    optOut,
+    `I'm Down For The Gospel · ${STORE_MAILING_ADDRESS}`,
+  ].join("\n");
+  const html = brandedEmail(`
+      <h1 style="margin:0 0 10px;font-size:24px">Still thinking about ${esc(what)}${firstName ? `, ${esc(firstName)}` : ""}?</h1>
+      <p style="margin:0 0 6px;color:#444;line-height:1.5">You left ${esc(what)} in your cart. Every piece is hand-made in small batches, so we can't promise it'll be here later.</p>
+      ${input.productNames.length > 1 ? `<ul style="margin:8px 0 0;padding-left:18px;color:#444">${input.productNames.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      <p style="margin:22px 0"><a href="${esc(input.recoveryUrl)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px">Finish your order</a></p>
+      <p style="margin:0;color:#444;line-height:1.5">Questions about sizing or anything else? Just reply to this email.</p>
+      <p style="margin:24px 0 0;font-size:12px;color:#999;line-height:1.5">${esc(optOut)}<br>I'm Down For The Gospel · ${esc(STORE_MAILING_ADDRESS)}</p>`);
+  await sendEmail("checkout-recovery", input.stripeSessionId, {
+    to: [input.email],
+    replyTo: process.env.ORDER_REPLY_TO || notifyAddresses()[0] || null,
+    subject,
+    html,
+    text,
+  });
 }

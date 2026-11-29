@@ -3,7 +3,12 @@ import { getStripe } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { UNIT_WEIGHT_OZ, type OrderItem } from "@/lib/fulfillment";
 import Stripe from "stripe";
-import { sendCustomerConfirmation, sendOrderNotification, type OrderEmailDetails } from "@/lib/order-email";
+import {
+  sendCheckoutRecovery,
+  sendCustomerConfirmation,
+  sendOrderNotification,
+  type OrderEmailDetails,
+} from "@/lib/order-email";
 
 /**
  * Reconstructs the point-of-sale item snapshot from the session's line items,
@@ -205,6 +210,45 @@ export async function POST(req: NextRequest) {
       shippingAddress: shipping?.address ?? null,
     };
     await Promise.all([sendOrderNotification(emailDetails), sendCustomerConfirmation(emailDetails)]);
+  }
+
+  // An unpaid checkout ran out (see expires_at in /api/checkout). Remind the
+  // shopper with Stripe's cart-restoring link, but only if they opted in to
+  // promotional email at checkout and haven't since bought anyway (e.g. by
+  // starting a fresh checkout). Never fails the webhook: worst case, no email.
+  if (event.type === "checkout.session.expired") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const email = session.customer_details?.email;
+    const recoveryUrl = session.after_expiration?.recovery?.url;
+    if (session.consent?.promotions === "opt_in" && email && recoveryUrl) {
+      try {
+        const { count } = await getSupabaseAdmin()
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .ilike("customer_email", email)
+          .gte("created_at", new Date(session.created * 1000).toISOString());
+        if (!count) {
+          const lineItems = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 20 });
+          const productNames = [
+            ...new Set(lineItems.data.map((line) => line.description).filter((n): n is string => !!n)),
+          ];
+          if (productNames.length > 0) {
+            await sendCheckoutRecovery({
+              stripeSessionId: session.id,
+              email,
+              customerName: session.customer_details?.name ?? null,
+              productNames,
+              recoveryUrl,
+            });
+          }
+        }
+      } catch (error) {
+        console.error("[webhook] checkout reminder failed", {
+          stripe_session_id: session.id,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
   }
 
   return NextResponse.json({ received: true });
