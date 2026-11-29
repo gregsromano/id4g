@@ -10,8 +10,11 @@ import { listingPriceLabels } from "@/lib/product";
 import { getSiteSettings } from "@/lib/settings";
 import { absoluteUrl, jsonLdScript, SITE_NAME } from "@/lib/seo";
 import { VERSES } from "@/lib/verses";
+import { formatDropMoment, isUpcoming } from "@/lib/drops";
 import { notifyLaunchedDrops } from "@/lib/waitlist";
+import { CountdownLarge } from "@/components/Countdown";
 import EmailPopup from "@/components/EmailPopup";
+import NotifyForm from "@/components/NotifyForm";
 import LifestyleGallery from "@/components/LifestyleGallery";
 import ProductQuickView from "@/components/ProductQuickView";
 
@@ -53,6 +56,16 @@ export default async function Home() {
       console.error("[drops] notify failed", error);
     }
   });
+
+  // The soonest coming-soon drop, for the "Next Drop" section (admin switch).
+  const nextDrop = settings.dropCountdown.home
+    ? products
+        .filter((product) => isUpcoming(product) && product.launchAt)
+        .sort((a, b) => Date.parse(a.launchAt as string) - Date.parse(b.launchAt as string))[0]
+    : undefined;
+  const nextDropImage = nextDrop
+    ? [...nextDrop.images].sort((a, b) => a.position - b.position).find((image) => !isVideoUrl(image.url))
+    : undefined;
 
   // "Shop by collection" tiles: each shows the cover photo of the first
   // piece in that collection, in the admin's shop order, so the tiles stay
@@ -179,6 +192,48 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {/* Next Drop: the soonest coming-soon piece, with its countdown and a
+          Notify me signup. Shown only while one is coming and the admin
+          switch is on. */}
+      {nextDrop?.launchAt && (
+        <section className="border-b border-[var(--border)]">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-16 sm:py-20 lg:grid-cols-2 lg:gap-16">
+            <Link
+              href={`/products/${nextDrop.slug}`}
+              className="relative block aspect-square overflow-hidden border border-[var(--border)] bg-[#0d0d0d]"
+            >
+              {nextDropImage && (
+                <Image
+                  src={nextDropImage.url}
+                  alt={nextDropImage.alt || nextDrop.name}
+                  fill
+                  sizes="(min-width: 1024px) 540px, 100vw"
+                  className="object-contain p-8"
+                />
+              )}
+            </Link>
+            <div>
+              <span className="section-label mb-3">Next Drop</span>
+              <h2 className="mb-3 text-4xl sm:text-5xl">{nextDrop.name}</h2>
+              <p className="mb-6 text-[11px] uppercase tracking-[0.25em] text-[var(--text-muted)]">
+                Drops {formatDropMoment(nextDrop.launchAt)}
+                {nextDrop.editionSize ? ` · Limited edition of ${nextDrop.editionSize}` : ""}
+              </p>
+              <div className="mb-8 border-y border-[var(--border)] py-6">
+                <CountdownLarge launchAt={nextDrop.launchAt} label={`Time until ${nextDrop.name} drops`} />
+              </div>
+              <NotifyForm productId={nextDrop.id} idSuffix="-home" />
+              <Link
+                href={`/products/${nextDrop.slug}`}
+                className="mt-6 inline-block text-xs uppercase tracking-widest text-[var(--text-muted)] transition-colors hover:text-[var(--accent)]"
+              >
+                View the piece &rarr;
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Cream statement strip. Small, widely spaced type rather than the
           old full-width bold line: it was the loudest thing on the page,

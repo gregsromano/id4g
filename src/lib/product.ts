@@ -165,6 +165,8 @@ export function listingPriceLabels(
   saleTagLabel: string | null;
   /** "Drops Dec 12" for a coming-soon drop, else null. */
   dropLabel: string | null;
+  /** The drop's launch moment (ISO) while it's coming soon, for a live countdown. */
+  dropAt: string | null;
 } {
   const compareAt = compareAtPriceCents(product, sitewide, now);
   const current = currentPriceCents(product, sitewide, now);
@@ -174,6 +176,7 @@ export function listingPriceLabels(
     saleTagLabel: compareAt === null ? null : saleTagLabel(compareAt, current),
     dropLabel:
       product.launchAt && isUpcoming(product, now) ? `Drops ${formatDropDay(product.launchAt)}` : null,
+    dropAt: product.launchAt && isUpcoming(product, now) ? product.launchAt : null,
   };
 }
 

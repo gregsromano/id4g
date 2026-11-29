@@ -65,6 +65,28 @@ export type SiteSettings = {
   saleBadge: SaleBadgeColors;
   /** Store-wide percent-off sale; see livePercentOff in lib/product.ts. */
   sitewideSale: SitewideSale;
+  /**
+   * Where the next drop's countdown shows (lib/drops.ts), each switchable on
+   * the admin Products page. The drop's own product page always has one.
+   */
+  dropCountdown: DropCountdownSettings;
+};
+
+export type DropCountdownSettings = {
+  /** Homepage "Next Drop" section. */
+  home: boolean;
+  /** The strip under the menu, on every page, in place of the banner. */
+  banner: boolean;
+  /** Live countdown on the drop's shop card. */
+  card: boolean;
+};
+
+export type DropCountdownSpot = keyof DropCountdownSettings;
+
+const DROP_COUNTDOWN_COLUMNS: Record<DropCountdownSpot, string> = {
+  home: "drop_countdown_home",
+  banner: "drop_countdown_banner",
+  card: "drop_countdown_card",
 };
 
 /** Long enough for a sale or shipping note; short enough to stay one or two lines on a phone. */
@@ -116,6 +138,7 @@ const DEFAULTS: SiteSettings = {
   },
   saleBadge: DEFAULT_SALE_BADGE,
   sitewideSale: { percentOff: null, enabled: false, startsAt: null, endsAt: null },
+  dropCountdown: { home: true, banner: false, card: true },
 };
 
 export async function getSiteSettings(): Promise<SiteSettings> {
@@ -124,7 +147,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   const { data, error } = await getSupabaseAdmin()
     .from("site_settings")
     .select(
-      "randomize_products, randomize_lifestyle, email_popup_enabled, pinned_product_id, hidden_nav_items, banner_text, banner_starts_at, banner_ends_at, banner_enabled, banner_bg_color, banner_text_color, banner_bold, banner_font_size, banner_font, sale_badge_bg_color, sale_badge_text_color, sitewide_sale_percent, sitewide_sale_enabled, sitewide_sale_starts_at, sitewide_sale_ends_at",
+      "randomize_products, randomize_lifestyle, email_popup_enabled, pinned_product_id, hidden_nav_items, banner_text, banner_starts_at, banner_ends_at, banner_enabled, banner_bg_color, banner_text_color, banner_bold, banner_font_size, banner_font, sale_badge_bg_color, sale_badge_text_color, sitewide_sale_percent, sitewide_sale_enabled, sitewide_sale_starts_at, sitewide_sale_ends_at, drop_countdown_home, drop_countdown_banner, drop_countdown_card",
     )
     .eq("id", SETTINGS_ID)
     .maybeSingle();
@@ -152,6 +175,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     sitewide_sale_enabled: boolean | null;
     sitewide_sale_starts_at: string | null;
     sitewide_sale_ends_at: string | null;
+    drop_countdown_home: boolean | null;
+    drop_countdown_banner: boolean | null;
+    drop_countdown_card: boolean | null;
   };
 
   return {
@@ -183,7 +209,27 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       startsAt: row.sitewide_sale_starts_at,
       endsAt: row.sitewide_sale_ends_at,
     },
+    dropCountdown: {
+      home: row.drop_countdown_home ?? true,
+      banner: row.drop_countdown_banner ?? false,
+      card: row.drop_countdown_card ?? true,
+    },
   };
+}
+
+/** Turns one drop-countdown spot on or off. Admin-only: callers gate with requireAdmin(). */
+export async function setDropCountdown(spot: DropCountdownSpot, enabled: boolean): Promise<void> {
+  assertServiceRoleConfigured();
+  const { error } = await getSupabaseAdmin()
+    .from("site_settings")
+    .upsert(
+      { id: SETTINGS_ID, [DROP_COUNTDOWN_COLUMNS[spot]]: enabled, updated_at: new Date().toISOString() },
+      { onConflict: "id" },
+    );
+  if (error) {
+    console.error("[settings] failed to save drop countdown", { spot, message: error.message });
+    throw new Error("Failed to save setting");
+  }
 }
 
 /**

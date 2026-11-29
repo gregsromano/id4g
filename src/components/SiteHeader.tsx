@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import CartButton from "./CartButton";
+import { CountdownInline } from "./Countdown";
 import { bannerPresentation, type BannerStyle } from "@/lib/banner-style";
 import type { NavLinkItem } from "@/lib/nav-links";
 
@@ -18,10 +19,16 @@ import type { NavLinkItem } from "@/lib/nav-links";
 export default function SiteHeader({
   links,
   banner,
+  dropBanner,
 }: {
   links: NavLinkItem[];
   /** Announcement from /admin/menu, already checked against its switch and schedule; null hides it. */
   banner?: { text: string; style: BannerStyle } | null;
+  /**
+   * The next drop's countdown, shown in place of the banner while one is
+   * coming and its admin switch is on. Uses the banner's colors.
+   */
+  dropBanner?: { name: string; href: string; launchAt: string; style: BannerStyle } | null;
 }) {
   const bannerLook = banner ? bannerPresentation(banner.style) : null;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -101,7 +108,17 @@ export default function SiteHeader({
           the page scrolls on larger screens. On phones it's seen at the top
           and then gets out of the way, to leave room for the products.
           Static text, not a marquee. */}
-      {banner && bannerLook && (
+      {dropBanner ? (
+        <Link
+          href={dropBanner.href}
+          onClick={() => setMenuOpen(false)}
+          className={`block transition-opacity hover:opacity-80 ${bannerPresentation(dropBanner.style).className} ${scrolled ? "max-md:hidden" : ""}`}
+          style={bannerPresentation(dropBanner.style).style}
+        >
+          Next drop &middot; {dropBanner.name} &middot;{" "}
+          <CountdownInline launchAt={dropBanner.launchAt} /> &rarr;
+        </Link>
+      ) : banner && bannerLook && (
         <p
           className={`${bannerLook.className} ${scrolled ? "max-md:hidden" : ""}`}
           style={bannerLook.style}

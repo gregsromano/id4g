@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { isVideoUrl } from "@/lib/media";
+import { CountdownInline, useCardCountdown } from "@/components/Countdown";
 import SoldOverlay from "@/components/SoldOverlay";
 
 type QuickViewImage = { url: string; alt: string; posterUrl?: string | null; cardFit?: unknown };
@@ -16,6 +17,7 @@ export default function ProductQuickView({
   priceLabel,
   compareAtLabel,
   dropLabel,
+  dropAt,
   image,
   sold,
   compact,
@@ -29,11 +31,14 @@ export default function ProductQuickView({
   saleTagLabel?: string | null;
   /** "Drops Dec 12" on a coming-soon drop (listingPriceLabels supplies it). */
   dropLabel?: string | null;
+  /** The drop's launch moment, for the live countdown when that's switched on. */
+  dropAt?: string | null;
   image: QuickViewImage | undefined;
   sold?: boolean;
   /** Smaller card for the homepage's dense 5-across rows. */
   compact?: boolean;
 }) {
+  const cardCountdown = useCardCountdown();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -101,7 +106,13 @@ export default function ProductQuickView({
                   compact ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-xs"
                 }`}
               >
-                {dropLabel}
+                {dropAt && cardCountdown ? (
+                  <>
+                    Drops in <CountdownInline launchAt={dropAt} seconds={false} />
+                  </>
+                ) : (
+                  dropLabel
+                )}
               </span>
             )}
             {/* No SALE tag on the photo: a tag on every card read as a

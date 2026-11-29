@@ -6,6 +6,7 @@ import ProductsTable from "@/components/admin/ProductsTable";
 import RandomizeToggle from "@/components/admin/RandomizeToggle";
 import SaleBadgeColorsForm from "@/components/admin/SaleBadgeColorsForm";
 import SitewideSaleForm from "@/components/admin/SitewideSaleForm";
+import DropCountdownToggles from "@/components/admin/DropCountdownToggles";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +93,19 @@ export default async function AdminProductsPage({
         </div>
         <div className="mt-6 border-t border-[var(--border)] pt-6">
           <SaleBadgeColorsForm colors={settings.saleBadge} />
+        </div>
+      </section>
+
+      {/* Where an upcoming drop's countdown shows. A drop itself is set up in
+          each product's editor (Drop & limited edition). */}
+      <section className="mt-8 border border-[var(--border)] p-5">
+        <span className="section-label">Drop countdowns</span>
+        <p className="mt-2 max-w-prose text-sm text-[var(--text-muted)]">
+          Extra places the next drop&rsquo;s countdown shows. They only appear while a drop is
+          coming (set a launch date in a product&rsquo;s editor); its own page always has one.
+        </p>
+        <div className="mt-5">
+          <DropCountdownToggles settings={settings.dropCountdown} />
         </div>
       </section>
 

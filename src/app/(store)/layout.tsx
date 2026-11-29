@@ -7,6 +7,8 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { siteMapSections, visibleNavLinks } from "@/lib/nav-links";
 import { getSiteSettings, liveBanner } from "@/lib/settings";
+import { getNextDrop } from "@/lib/products";
+import { CardCountdownProvider } from "@/components/Countdown";
 import { WELCOME_PERCENT_OFF } from "@/lib/subscribers";
 
 /** Google Analytics 4 measurement ID. */
@@ -34,7 +36,10 @@ export default async function StoreLayout({
   // disappears from every page at once, rather than lingering on pages that
   // were prerendered at build time until the next deploy.
   await connection();
-  const { hiddenNavItems, banner, saleBadge, emailPopupEnabled } = await getSiteSettings();
+  const { hiddenNavItems, banner, saleBadge, emailPopupEnabled, dropCountdown } =
+    await getSiteSettings();
+  // Countdown strip in place of the banner while a drop is coming (admin switch).
+  const nextDrop = dropCountdown.banner ? await getNextDrop() : null;
 
   return (
     <CartProvider>
@@ -69,8 +74,21 @@ export default async function StoreLayout({
           } as React.CSSProperties
         }
       >
-        <SiteHeader links={visibleNavLinks(hiddenNavItems)} banner={liveBanner(banner)} />
-        {children}
+        <SiteHeader
+          links={visibleNavLinks(hiddenNavItems)}
+          banner={liveBanner(banner)}
+          dropBanner={
+            nextDrop
+              ? {
+                  name: nextDrop.name,
+                  href: `/products/${nextDrop.slug}`,
+                  launchAt: nextDrop.launchAt,
+                  style: banner.style,
+                }
+              : null
+          }
+        />
+        <CardCountdownProvider enabled={dropCountdown.card}>{children}</CardCountdownProvider>
         {/* The footer sign-up shares the popup's on/off switch: /api/subscribe
             refuses requests while it is off, so the form would only fail. */}
         <SiteFooter

@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { CardFit } from "./card-fit";
+import { isVideoUrl } from "./media";
 import { assertServiceRoleConfigured, getSupabaseAdmin } from "./supabase";
 import { buildVariantLabel, variantOptionKey, type ProductOption } from "./variant";
 import { getSiteSettings } from "./settings";
@@ -1018,4 +1019,31 @@ export async function getVariantsForCheckout(
           : [],
       },
     }));
+}
+
+
+export type NextDrop = { id: string; name: string; slug: string; launchAt: string; image: ProductImage | null };
+
+/**
+ * The soonest upcoming drop (an active product whose launch date is still in
+ * the future), for the homepage section and the countdown banner. Null when
+ * nothing is coming. Light query: it runs on every storefront page when the
+ * banner countdown is on.
+ */
+export async function getNextDrop(): Promise<NextDrop | null> {
+  assertServiceRoleConfigured();
+  const { data, error } = await getSupabaseAdmin()
+    .from("products")
+    .select("id, name, slug, launch_at, images")
+    .eq("status", "active")
+    .gt("launch_at", new Date().toISOString())
+    .order("launch_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as { id: string; name: string; slug: string; launch_at: string; images: unknown };
+  const images = Array.isArray(row.images) ? (row.images as ProductImage[]) : [];
+  const cover =
+    [...images].sort((a, b) => a.position - b.position).find((image) => !isVideoUrl(image.url)) ?? null;
+  return { id: row.id, name: row.name, slug: row.slug, launchAt: row.launch_at, image: cover };
 }

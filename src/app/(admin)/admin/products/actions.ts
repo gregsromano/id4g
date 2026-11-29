@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/admin-dal";
+import { setDropCountdown, type DropCountdownSpot } from "@/lib/settings";
 import { parseCardFit } from "@/lib/card-fit";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { cartesianCombinations, parseOptionsText, PRODUCT_CATEGORIES } from "@/lib/product-options";
@@ -666,4 +667,25 @@ export async function reorderProductsAction(
   await reorderProducts(ids, filter, category);
   revalidatePath("/admin/products");
   revalidatePath("/");
+}
+
+
+export type DropCountdownState = { error: string } | { ok: true } | null;
+
+/** One of the drop-countdown switches on the Products page. requireAdmin: see above. */
+export async function setDropCountdownAction(
+  spot: DropCountdownSpot,
+  enabled: boolean,
+): Promise<DropCountdownState> {
+  await requireAdmin();
+  if (spot !== "home" && spot !== "banner" && spot !== "card") return { error: "Unknown setting." };
+  try {
+    await setDropCountdown(spot, Boolean(enabled));
+  } catch {
+    return { error: "Could not save that. Try again." };
+  }
+  // The banner shows on every storefront page.
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/products");
+  return { ok: true };
 }
