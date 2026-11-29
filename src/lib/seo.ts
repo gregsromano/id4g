@@ -20,7 +20,7 @@ export function categoryPage(category: string | null): { label: string; path: st
     case "Hoodie":
       return { label: "Hoodies", path: "/shop/hoodies" };
     case "Hat":
-      return { label: "Hats", path: "/shop/hats" };
+      return { label: "Headwear", path: "/shop/headwear" };
     case "One of One":
       return { label: "One of One Originals", path: "/one-of-one" };
     default:

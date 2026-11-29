@@ -22,6 +22,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // The Hats section became Headwear (it has beanies too). The old address
+  // forwards permanently so links and search listings keep working.
+  async redirects() {
+    return [{ source: "/shop/hats", destination: "/shop/headwear", permanent: true }];
+  },
   experimental: {
     serverActions: {
       // Lifestyle uploads still POST the file to a server action, and the

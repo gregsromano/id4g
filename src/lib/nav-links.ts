@@ -33,7 +33,8 @@ export const NAV_LINKS: NavLinkItem[] = [
     children: [
       { id: "shop-hoodies", label: "Hoodies", href: "/shop/hoodies" },
       { id: "shop-tees", label: "Tees", href: "/shop/tees" },
-      { id: "shop-hats", label: "Hats", href: "/shop/hats" },
+      // id stays "shop-hats": hide/show switches are stored under it.
+      { id: "shop-hats", label: "Headwear", href: "/shop/headwear" },
       { id: "shop-one-of-one", label: "1 of 1", href: "/one-of-one" },
     ],
   },

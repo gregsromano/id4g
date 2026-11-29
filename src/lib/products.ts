@@ -251,7 +251,7 @@ function shuffled<T>(items: T[]): T[] {
  * re-order — a cached page would shuffle once at build and look broken.
  *
  * An optional `category` narrows the grid to one free-text category label
- * (e.g. the /shop/hoodies, /shop/tees, /shop/hats pages) — same query, same
+ * (e.g. the /shop/hoodies, /shop/tees, /shop/headwear pages) — same query, same
  * pin/shuffle behavior, just scoped first.
  */
 export async function listActiveProducts(category?: string): Promise<Product[]> {

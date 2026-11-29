@@ -29,7 +29,7 @@ const STATIC_ROUTES: {
   { path: "/one-of-one", changeFrequency: "weekly", priority: 0.7 },
   { path: "/shop/tees", changeFrequency: "weekly", priority: 0.7 },
   { path: "/shop/hoodies", changeFrequency: "weekly", priority: 0.7 },
-  { path: "/shop/hats", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/shop/headwear", changeFrequency: "weekly", priority: 0.7 },
   { path: "/verses", changeFrequency: "monthly", priority: 0.6 },
   ...VERSES.map((verse) => ({
     path: `/verses/${verse.slug}`,
