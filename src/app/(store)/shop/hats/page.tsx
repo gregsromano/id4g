@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/shop/hats" },
-  title: `Hats — ${SITE_NAME}`,
+  title: `Christian Hats & Beanies | ${SITE_NAME}`,
   description:
-    "Hand-made, one-of-a-kind hats by Greg Romano — faith streetwear, no two alike.",
+    "Christian hats and beanies with cross designs, from I'm Down For The Gospel, faith streetwear by artist Greg Romano.",
 };
 
 export default async function HatsPage() {
@@ -18,7 +18,12 @@ export default async function HatsPage() {
 
   return (
     <main className="flex-1 bg-[var(--bg-primary)]">
-      <ShopCategorySection eyebrow="The Drop" title="Hats" products={products} />
+      <ShopCategorySection
+        eyebrow="The Drop"
+        title="Hats"
+        intro="Christian hats and beanies with cross designs: a simple way to wear your faith every day. Faith streetwear by artist Greg Romano."
+        products={products}
+      />
     </main>
   );
 }

@@ -1,6 +1,12 @@
 import { isVideoUrl } from "@/lib/media";
-import { compareAtPriceCents, currentPriceCents, shippingWithSale } from "@/lib/product";
-import { listActiveProducts } from "@/lib/products";
+import {
+  currentPriceCents,
+  customVersionPriceCents,
+  priceWithSale,
+  shippingWithSale,
+} from "@/lib/product";
+import { CUSTOM_VERSION_PRICE_CENTS } from "@/lib/product-options";
+import { listActiveProducts, listVariantsForProducts } from "@/lib/products";
 import { absoluteUrl, SITE_NAME, toMetaDescription } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/settings";
 
@@ -27,6 +33,27 @@ const TAXONOMY_CLOTHING = 1604; // Apparel & Accessories > Clothing
 const CUSTOM_MIN_HANDLING_DAYS = 10;
 const CUSTOM_MAX_HANDLING_DAYS = 20;
 
+/**
+ * Each product's main color, which Google expects on clothing listings. Read
+ * from the product photos on Nov 28, 2026; there's no color field in the
+ * admin yet, so a NEW product needs a line here or it's listed without one.
+ */
+const COLORS_BY_SLUG: Record<string, string> = {
+  "brok3n-tee": "Black",
+  "broken-hoodie": "Black",
+  "broken-hand-made-hoodie-graffiti-style": "Black",
+  "jesus-john-316": "Black",
+  "jesus-got-my-back-hoodie": "Black",
+  "jesus-got-my-back-bling-crown-tee": "Black",
+  "saved-hand-made-hoodie": "Black",
+  "saved-forgiven-blessed-hoodie": "Black",
+  "cross-beanie": "Black",
+  "cross-crown-snapback-hat": "Black",
+  "blessed-tee": "Red",
+  "custom-made-light-and-dark-hoodie": "Cream/Black",
+  "id4g-mystery-bag": "Assorted",
+};
+
 function xml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -49,54 +76,101 @@ export async function GET() {
     listActiveProducts(),
     getSiteSettings(),
   ]);
+  const variants = await listVariantsForProducts(products.map((p) => p.id));
   const now = Date.now();
 
-  const items = products.map((product) => {
+  const items = products.flatMap((product) => {
     const photos = [...product.images]
       .sort((a, b) => a.position - b.position)
       .filter((img) => !isVideoUrl(img.url));
-    const current = currentPriceCents(product, sitewideSale, now);
-    const regular = compareAtPriceCents(product, sitewideSale, now);
     const shipping = product.sold
       ? product.shippingCents
       : shippingWithSale(product.shippingCents, product, now);
     const isHat = /hat|beanie/i.test(`${product.category ?? ""} ${product.name}`);
+    const color = COLORS_BY_SLUG[product.slug];
 
-    const fields = [
-      tag("g:id", product.id),
-      // Search title when one is set: it already carries the keywords.
-      tag("g:title", product.metaTitle?.trim() || product.name),
-      tag(
-        "g:description",
-        toMetaDescription(product.description, 5000) ??
-          product.metaDescription ??
-          `${product.name} by Greg Romano.`,
-      ),
-      tag("g:link", absoluteUrl(`/products/${product.slug}`)),
-      ...(photos[0] ? [tag("g:image_link", absoluteUrl(photos[0].url))] : []),
-      ...photos.slice(1, 11).map((img) => tag("g:additional_image_link", absoluteUrl(img.url))),
-      tag("g:availability", "in_stock"),
-      tag("g:condition", "new"),
-      // A live sale goes in sale_price with the regular price alongside, which
-      // is what puts the strikethrough and "SALE" on the Google listing.
-      tag("g:price", money(regular ?? current, product.currency)),
-      ...(regular !== null ? [tag("g:sale_price", money(current, product.currency))] : []),
-      tag("g:brand", SITE_NAME),
-      // Hand-made pieces have no barcode, which Google needs told explicitly.
-      tag("g:identifier_exists", "no"),
-      tag("g:google_product_category", isHat ? TAXONOMY_HATS : TAXONOMY_CLOTHING),
-      ...(product.category ? [tag("g:product_type", product.category)] : []),
-      tag("g:age_group", "adult"),
-      tag("g:gender", "unisex"),
-      `<g:shipping>${tag("g:country", "US")}${tag("g:price", money(shipping, product.currency))}</g:shipping>`,
-      // A sold one-of-one only sells its made-to-order custom version, which
-      // takes up to a month to make (see /returns). Everything else uses the
-      // account's 7–10 business-day handling time set in Merchant Center.
-      ...(product.sold
-        ? [tag("g:min_handling_time", CUSTOM_MIN_HANDLING_DAYS), tag("g:max_handling_time", CUSTOM_MAX_HANDLING_DAYS)]
-        : []),
-    ];
-    return `<item>${fields.join("")}</item>`;
+    // What one listing costs: regular price, and the live price when lower.
+    // A sold one-of-one sells only its custom version, in any size the buyer
+    // writes in, so it's a single listing at the custom price with no size.
+    // Everything else is one listing per size, priced exactly as the product
+    // page prices that size.
+    const offers: { id: string; size: string | null; regular: number; current: number }[] =
+      product.sold
+        ? [
+            {
+              id: product.id,
+              size: null,
+              regular: CUSTOM_VERSION_PRICE_CENTS,
+              current: customVersionPriceCents(sitewideSale, now),
+            },
+          ]
+        : (() => {
+            const own = variants.filter((v) => v.productId === product.id);
+            if (own.length === 0) {
+              return [
+                {
+                  id: product.id,
+                  size: null,
+                  regular: product.priceCents,
+                  current: currentPriceCents(product, sitewideSale, now),
+                },
+              ];
+            }
+            return own.map((v) => ({
+              id: v.id,
+              size: Object.values(v.optionValues)[0] ?? null,
+              regular: v.priceCents,
+              current: priceWithSale(v.priceCents, product, now, sitewideSale),
+            }));
+          })();
+    const grouped = offers.length > 1;
+
+    return offers.map((offer) => {
+      const fields = [
+        tag("g:id", offer.id),
+        // Ties the sizes together as one product on Google.
+        ...(grouped ? [tag("g:item_group_id", product.id)] : []),
+        // Search title when one is set: it already carries the keywords.
+        tag("g:title", product.metaTitle?.trim() || product.name),
+        tag(
+          "g:description",
+          toMetaDescription(product.description, 5000) ??
+            product.metaDescription ??
+            `${product.name} by Greg Romano.`,
+        ),
+        tag("g:link", absoluteUrl(`/products/${product.slug}`)),
+        ...(photos[0] ? [tag("g:image_link", absoluteUrl(photos[0].url))] : []),
+        ...photos.slice(1, 11).map((img) => tag("g:additional_image_link", absoluteUrl(img.url))),
+        tag("g:availability", "in_stock"),
+        tag("g:condition", "new"),
+        // A live sale goes in sale_price with the regular price alongside,
+        // which is what puts the strikethrough and "SALE" on the listing.
+        tag("g:price", money(offer.regular, product.currency)),
+        ...(offer.current < offer.regular
+          ? [tag("g:sale_price", money(offer.current, product.currency))]
+          : []),
+        tag("g:brand", SITE_NAME),
+        // Hand-made pieces have no barcode, which Google needs told explicitly.
+        tag("g:identifier_exists", "no"),
+        tag("g:google_product_category", isHat ? TAXONOMY_HATS : TAXONOMY_CLOTHING),
+        ...(product.category ? [tag("g:product_type", product.category)] : []),
+        tag("g:age_group", "adult"),
+        tag("g:gender", "unisex"),
+        ...(color ? [tag("g:color", color)] : []),
+        ...(offer.size ? [tag("g:size", offer.size)] : []),
+        `<g:shipping>${tag("g:country", "US")}${tag("g:price", money(shipping, product.currency))}</g:shipping>`,
+        // A sold one-of-one's custom version takes up to a month to make (see
+        // /returns). Everything else uses the account's 7–10 business-day
+        // handling time set in Merchant Center.
+        ...(product.sold
+          ? [
+              tag("g:min_handling_time", CUSTOM_MIN_HANDLING_DAYS),
+              tag("g:max_handling_time", CUSTOM_MAX_HANDLING_DAYS),
+            ]
+          : []),
+      ];
+      return `<item>${fields.join("")}</item>`;
+    });
   });
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>

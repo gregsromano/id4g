@@ -7,10 +7,17 @@ import ProductQuickView from "@/components/ProductQuickView";
 export default async function ShopCategorySection({
   eyebrow,
   title,
+  intro,
   products,
 }: {
   eyebrow: string;
   title: string;
+  /**
+   * A sentence or two under the heading. Mostly for search: without it the
+   * page is a bare grid of product names, with nothing telling Google what
+   * the category is ("Christian t-shirts", "Bible verse hoodies"...).
+   */
+  intro?: string;
   products: Product[];
 }) {
   // Read here rather than threaded through all four category pages. Never
@@ -21,7 +28,12 @@ export default async function ShopCategorySection({
     <section className="border-b border-[var(--border)]">
       <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <span className="section-label mb-3">{eyebrow}</span>
-        <h1 className="mb-10 text-4xl sm:text-5xl">{title}</h1>
+        <h1 className={`${intro ? "mb-4" : "mb-10"} text-4xl sm:text-5xl`}>{title}</h1>
+        {intro && (
+          <p className="mb-10 max-w-2xl text-sm leading-relaxed text-[var(--text-body)] sm:text-base">
+            {intro}
+          </p>
+        )}
 
         {products.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)]">Nothing in stock right now.</p>

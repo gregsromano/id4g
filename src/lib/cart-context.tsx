@@ -13,6 +13,7 @@ import {
   shippingForCents,
   type CartItem,
 } from "@/lib/product";
+import { trackAddToCart } from "@/lib/analytics";
 
 const STORAGE_KEY = "id4g_cart_v1";
 
@@ -164,6 +165,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       closeCart: () => setIsOpen(false),
       addItem: (item, quantity = 1) => {
         if (quantity <= 0) return;
+        trackAddToCart({ ...item, quantity });
         setItems((prev) => {
           const key = lineKey(item.productId, item.variantId, item.customNote);
           const existing = prev.find(

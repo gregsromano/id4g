@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { formatPrice } from "@/lib/product";
 import { useCart } from "@/lib/cart-context";
+import { trackPurchase } from "@/lib/analytics";
 
 const INSTAGRAM_URL = "https://instagram.com/id4gospel";
 const TIKTOK_URL = "https://tiktok.com/@id4gospel";
@@ -43,9 +44,16 @@ function SuccessContent() {
         if (!res.ok) throw new Error("not found");
         return res.json();
       })
-      .then((data) => {
+      .then((data: Order) => {
         setOrder(data);
         setStatus("ready");
+        if (data.amountTotal != null) {
+          trackPurchase({
+            transactionId: sessionId,
+            totalCents: data.amountTotal,
+            items: data.items ?? [],
+          });
+        }
       })
       .catch(() => setStatus("error"));
   }, [sessionId]);

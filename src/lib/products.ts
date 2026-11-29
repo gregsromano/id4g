@@ -381,6 +381,24 @@ export async function listAllProductsForAdmin(
   });
 }
 
+/**
+ * Every variant of the given products in one query, in display order — for
+ * the Merchant Center feed, which lists each size as its own item.
+ */
+export async function listVariantsForProducts(productIds: string[]): Promise<ProductVariant[]> {
+  assertServiceRoleConfigured();
+  if (productIds.length === 0) return [];
+
+  const { data, error } = await getSupabaseAdmin()
+    .from("product_variants")
+    .select(VARIANT_COLUMNS)
+    .in("product_id", productIds)
+    .order("position", { ascending: true });
+
+  if (error) fail("list variants for products", error);
+  return (data as unknown as VariantRow[]).map(toVariant);
+}
+
 /** Admin edit page: the product plus every variant, in display order. */
 export async function getProductWithVariants(id: string): Promise<ProductWithVariants | null> {
   assertServiceRoleConfigured();

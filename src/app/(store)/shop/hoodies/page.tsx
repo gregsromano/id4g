@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/shop/hoodies" },
-  title: `Hoodies — ${SITE_NAME}`,
+  title: `Christian Hoodies & Faith Streetwear | ${SITE_NAME}`,
   description:
-    "Hand-made, one-of-a-kind hoodies by Greg Romano — faith streetwear, no two alike.",
+    "Christian hoodies with Bible verses and hand-done bleach and graffiti art by Greg Romano: John 3:16, Psalm 34:18, Ephesians 6:12. No two alike.",
 };
 
 export default async function HoodiesPage() {
@@ -18,7 +18,12 @@ export default async function HoodiesPage() {
 
   return (
     <main className="flex-1 bg-[var(--bg-primary)]">
-      <ShopCategorySection eyebrow="The Drop" title="Hoodies" products={products} />
+      <ShopCategorySection
+        eyebrow="The Drop"
+        title="Hoodies"
+        intro="Christian hoodies built around Scripture, including John 3:16, Psalm 34:18 and Ephesians 6:12, with hand-done bleach and graffiti details by artist Greg Romano. Each one is finished by hand, so no two are exactly alike."
+        products={products}
+      />
     </main>
   );
 }
