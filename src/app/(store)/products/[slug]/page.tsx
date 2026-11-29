@@ -142,18 +142,12 @@ export default async function ProductDetailPage({
         },
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "US" },
       },
-      // A sold one-of-one only sells its custom version, which is final sale
-      // (the notice in ProductPurchasePanel). No return policy is published
-      // for regular products, so none is claimed for them here.
-      ...(product.sold
-        ? {
-            hasMerchantReturnPolicy: {
-              "@type": "MerchantReturnPolicy",
-              applicableCountry: "US",
-              returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
-            },
-          }
-        : {}),
+      // All sales are final, as the purchase panel tells shoppers.
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "US",
+        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+      },
     },
   };
 

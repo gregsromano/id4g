@@ -323,6 +323,11 @@ export default function ProductPurchasePanel({
         <span className="text-[var(--accent)]">One of a kind</span> &middot; No
         two pieces are exactly alike
       </p>
+      {/* The store-wide policy. Also stated in the page's Product schema
+          (hasMerchantReturnPolicy), which Google expects to match the page. */}
+      <p className="mt-2 text-xs text-[var(--text-muted)]">
+        All sales final &mdash; no returns or refunds.
+      </p>
     </div>
   );
 }
