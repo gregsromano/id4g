@@ -492,7 +492,8 @@ export async function sendReviewNotification(input: {
  * promotional email, which the checkout reminder below is. A PO box or
  * registered mailbox is fine. While this is null, reminders are not sent.
  */
-export const STORE_MAILING_ADDRESS: string | null = null;
+export const STORE_MAILING_ADDRESS: string | null =
+  "24355 Creekside Rd #800251, Santa Clarita, CA 91380";
 
 /**
  * "You left something in your cart": sent from the Stripe webhook when a
