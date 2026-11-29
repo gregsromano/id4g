@@ -123,17 +123,6 @@ export default function ProductQuickView({
               </span>
             )}
           </p>
-          {/* A claimed one-of-one still sells, but only as a made-to-order
-              copy; without this its price read as the original being for sale. */}
-          {sold && (
-            <p
-              className={`mt-1 uppercase tracking-widest text-[var(--text-muted)] ${
-                compact ? "text-[10px]" : "text-xs"
-              }`}
-            >
-              Original sold &middot; Made to order
-            </p>
-          )}
         </Link>
 
         {image && !isVideoUrl(image.url) && (
