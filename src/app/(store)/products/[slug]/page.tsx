@@ -231,7 +231,7 @@ export default async function ProductDetailPage({
   };
 
   return (
-    <main className="flex-1 bg-[var(--bg-primary)]">
+    <main className="flex-1 bg-[var(--bg-primary)] max-md:pb-20">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
@@ -253,30 +253,34 @@ export default async function ProductDetailPage({
         <div className="mx-auto grid max-w-6xl gap-10 px-6 pb-16 sm:pb-24 lg:grid-cols-2 lg:items-start lg:gap-16">
           <ProductGallery images={images} sold={product.sold} />
 
-          <ProductPurchasePanel
-            productId={product.id}
-            name={product.name}
-            shippingCents={shippingCents}
-            regularShippingCents={product.shippingCents}
-            options={product.options}
-            variants={product.variants.map((v) => ({
-              id: v.id,
-              optionValues: v.optionValues,
-              priceCents: v.priceCents,
-            }))}
-            category={product.category}
-            sold={product.sold}
-            liveSalePriceCents={saleStatus(product) === "live" ? product.salePriceCents : null}
-            livePercentOff={livePercentOff(sitewideSale)}
-          />
-        </div>
-
-        {product.description && (
-          <div className="mx-auto max-w-6xl px-6 pb-16 sm:pb-24">
-            <DescriptionText
-              html={product.description}
-              className="max-w-2xl text-lg text-[var(--text-body)]"
+          {/* The description sits right under the buy button, not below the
+              photos on the left, where it was far from the decision it
+              supports and left this column empty once scrolled. On phones
+              the order is unchanged: photos, buy, then description. */}
+          <div>
+            <ProductPurchasePanel
+              productId={product.id}
+              name={product.name}
+              shippingCents={shippingCents}
+              regularShippingCents={product.shippingCents}
+              options={product.options}
+              variants={product.variants.map((v) => ({
+                id: v.id,
+                optionValues: v.optionValues,
+                priceCents: v.priceCents,
+              }))}
+              category={product.category}
+              sold={product.sold}
+              liveSalePriceCents={saleStatus(product) === "live" ? product.salePriceCents : null}
+              livePercentOff={livePercentOff(sitewideSale)}
             />
+
+            {product.description && (
+              <DescriptionText
+                html={product.description}
+                className="mt-10 border-t border-[var(--border)] pt-8 text-base text-[var(--text-body)] sm:text-lg"
+              />
+            )}
             {verse && (
               <Link
                 href={`/verses/${verse.slug}`}
@@ -286,7 +290,7 @@ export default async function ProductDetailPage({
               </Link>
             )}
           </div>
-        )}
+        </div>
       </section>
 
       <section id="reviews" className="border-b border-[var(--border)]">

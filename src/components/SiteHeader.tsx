@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import CartButton from "./CartButton";
 import { bannerPresentation, type BannerStyle } from "@/lib/banner-style";
@@ -25,17 +25,27 @@ export default function SiteHeader({
 }) {
   const bannerLook = banner ? bannerPresentation(banner.style) : null;
   const [menuOpen, setMenuOpen] = useState(false);
+  const scrolled = useScrolled();
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg-primary)]">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+      {/* Compact once the page is scrolled: at full size the logo, cart and
+          sale banner covered about a quarter of a phone screen on every
+          page. */}
+      <div
+        className={`mx-auto flex max-w-6xl items-center justify-between px-6 transition-[padding] duration-200 ${
+          scrolled ? "py-2" : "py-4"
+        }`}
+      >
         <Link href="/" className="shrink-0" onClick={() => setMenuOpen(false)}>
           <Image
             src="/idfg-logo.webp"
             alt="ID4G — I'm Down For The Gospel"
             width={640}
             height={620}
-            className="h-26 w-26"
+            className={`transition-[width,height] duration-200 ${
+              scrolled ? "h-12 w-12 md:h-16 md:w-16" : "h-20 w-20 md:h-26 md:w-26"
+            }`}
           />
         </Link>
 
@@ -88,14 +98,38 @@ export default function SiteHeader({
       )}
 
       {/* Inside the sticky header, so it stays right under the menu while
-          the page scrolls. Static text, not a marquee. */}
+          the page scrolls on larger screens. On phones it's seen at the top
+          and then gets out of the way, to leave room for the products.
+          Static text, not a marquee. */}
       {banner && bannerLook && (
-        <p className={bannerLook.className} style={bannerLook.style}>
+        <p
+          className={`${bannerLook.className} ${scrolled ? "max-md:hidden" : ""}`}
+          style={bannerLook.style}
+        >
           {banner.text}
         </p>
       )}
     </header>
   );
+}
+
+/**
+ * Whether the page has been scrolled down. Two thresholds, not one: the
+ * header gets shorter when this flips, which moves the page, and a single
+ * cut-off could then flip it straight back and make the header flicker.
+ */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    function onScroll() {
+      const y = window.scrollY;
+      setScrolled((was) => (was ? y > 8 : y > 120));
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return scrolled;
 }
 
 function NavLink({

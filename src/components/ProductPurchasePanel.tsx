@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useCart } from "@/lib/cart-context";
 import { applySales, formatPrice, saleTagLabel } from "@/lib/product";
@@ -77,6 +77,28 @@ export default function ProductPurchasePanel({
   const displayPriceCents = sold ? customPriceCents : withSale(regularPriceCents);
   const headlineRegularCents = sold ? CUSTOM_VERSION_PRICE_CENTS : regularPriceCents;
   const compareAtCents = displayPriceCents < headlineRegularCents ? headlineRegularCents : null;
+
+  // Phone-only "Add to Cart" bar, shown whenever the real button is off
+  // screen. On a phone that button sits below a full-width photo, the
+  // thumbnails, the price and the sizes, so most visitors never saw it.
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const sizesRef = useRef<HTMLDivElement>(null);
+  const [buttonVisible, setButtonVisible] = useState(true);
+  useEffect(() => {
+    const button = buttonRef.current;
+    if (!button || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setButtonVisible(entry.isIntersecting));
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, []);
+
+  /** The bar's button: adds to the cart, or takes the shopper to the size picker first. */
+  function handleBarTap() {
+    if (!allSelected) {
+      sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    handleAddToCart();
+  }
 
   function selectValue(optionName: string, value: string) {
     setSelected((prev) => ({ ...prev, [optionName]: value }));
@@ -195,7 +217,8 @@ export default function ProductPurchasePanel({
           )}
         </div>
       ) : (
-        options.map((option) => (
+        <div ref={sizesRef}>
+        {options.map((option) => (
           <div key={option.name} className="mb-8">
             <p className="section-label mb-3">Select {option.name}</p>
             <div className="flex flex-wrap gap-2">
@@ -214,15 +237,35 @@ export default function ProductPurchasePanel({
               ))}
             </div>
           </div>
-        ))
+        ))}
+        </div>
       )}
 
       {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
 
       {!isOneOfOne && (
-        <button onClick={handleAddToCart} className="btn-primary w-full sm:w-auto">
+        <button ref={buttonRef} onClick={handleAddToCart} className="btn-primary w-full sm:w-auto">
           Add to Cart
         </button>
+      )}
+
+      {!isOneOfOne && !buttonVisible && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-[var(--border)] bg-[var(--bg-primary)] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:hidden">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm text-[var(--text-primary)]">{name}</p>
+            <p className="text-sm font-bold text-[var(--accent)]">
+              {formatPrice(displayPriceCents)}
+              {allSelected && (
+                <span className="ml-2 font-normal text-[var(--text-muted)]">
+                  {buildVariantLabel(selected, options)}
+                </span>
+              )}
+            </p>
+          </div>
+          <button type="button" onClick={handleBarTap} className="btn-primary shrink-0 !px-5 !py-3">
+            {allSelected ? "Add to Cart" : "Choose Size"}
+          </button>
+        </div>
       )}
 
       {/* Only one size exists for a one-of-one piece — this offers a

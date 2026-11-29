@@ -196,6 +196,7 @@ export default async function Home() {
                     name={product.name}
                     {...listingPriceLabels(product, settings.sitewideSale)}
                     image={product.images[0]}
+                    sold={product.sold}
                   />
                 ))}
               </div>
@@ -209,6 +210,7 @@ export default async function Home() {
                       name={product.name}
                       {...listingPriceLabels(product, settings.sitewideSale)}
                       image={product.images[0]}
+                      sold={product.sold}
                       compact
                     />
                   ))}
