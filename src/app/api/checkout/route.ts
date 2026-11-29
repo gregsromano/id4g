@@ -239,14 +239,6 @@ export async function POST(req: NextRequest) {
     metadata: {
       items_summary: itemsSummary,
     },
-    // Cart recovery: Stripe shows US shoppers a "keep me updated" box under
-    // the email field, and an unpaid session that expires gets a link that
-    // restores the same cart. The webhook emails that link, but only to
-    // shoppers who ticked the box (checkout.session.expired). Four hours
-    // rather than Stripe's 24 so the reminder lands while it's still fresh.
-    consent_collection: { promotions: "auto" },
-    after_expiration: { recovery: { enabled: true, allow_promotion_codes: !cartHasSale } },
-    expires_at: Math.floor(Date.now() / 1000) + 4 * 60 * 60,
     success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/`,
   });
