@@ -2,13 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { currentPriceCents, livePercentOff, saleStatus, shippingWithSale } from "@/lib/product";
+import {
+  currentPriceCents,
+  listingPriceLabels,
+  livePercentOff,
+  saleStatus,
+  shippingWithSale,
+} from "@/lib/product";
 import { getSiteSettings } from "@/lib/settings";
-import { getProductBySlug } from "@/lib/products";
-import { absoluteUrl, jsonLdScript, SITE_NAME, toMetaDescription } from "@/lib/seo";
+import { getProductBySlug, listActiveProducts } from "@/lib/products";
+import { absoluteUrl, categoryPage, jsonLdScript, SITE_NAME, toMetaDescription } from "@/lib/seo";
 import DescriptionText from "@/components/DescriptionText";
 import ProductGallery from "@/components/ProductGallery";
 import ProductPurchasePanel from "@/components/ProductPurchasePanel";
+import ProductQuickView from "@/components/ProductQuickView";
 
 export const dynamic = "force-dynamic";
 
@@ -83,12 +90,41 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [product, { sitewideSale }] = await Promise.all([
+  const [product, { sitewideSale }, catalog] = await Promise.all([
     getProductBySlug(slug),
     getSiteSettings(),
+    listActiveProducts(),
   ]);
 
   if (!product) notFound();
+
+  // "You may also like": same category first, then the rest of the catalog.
+  // Links between product pages help Google find and rank them, and keep a
+  // shopper browsing instead of bouncing back to search.
+  const others = catalog.filter((p) => p.id !== product.id);
+  const related = [
+    ...others.filter((p) => p.category === product.category),
+    ...others.filter((p) => p.category !== product.category),
+  ].slice(0, 4);
+
+  // Home > Category > Product, so Google shows a breadcrumb trail in place of
+  // the bare URL. A category without its own page is skipped.
+  const category = categoryPage(product.category);
+  const breadcrumbs = [
+    { name: "Home", path: "/" },
+    ...(category ? [{ name: category.label, path: category.path }] : []),
+    { name: product.name, path: `/products/${product.slug}` },
+  ];
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: breadcrumbs.map((crumb, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: crumb.name,
+      item: absoluteUrl(crumb.path),
+    })),
+  };
 
   const images = [...product.images]
     .sort((a, b) => a.position - b.position)
@@ -170,6 +206,10 @@ export default async function ProductDetailPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbLd) }}
+      />
       <div className="mx-auto max-w-6xl px-6 py-10">
         <Link
           href="/"
@@ -210,6 +250,27 @@ export default async function ProductDetailPage({
           </div>
         )}
       </section>
+
+      {related.length > 0 && (
+        <section className="border-b border-[var(--border)]">
+          <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
+            <h2 className="mb-8 text-2xl sm:text-3xl">You may also like</h2>
+            <div className="grid grid-cols-2 gap-6 sm:gap-8 lg:grid-cols-4">
+              {related.map((p) => (
+                <ProductQuickView
+                  key={p.id}
+                  href={`/products/${p.slug}`}
+                  name={p.name}
+                  {...listingPriceLabels(p, sitewideSale)}
+                  image={p.images[0]}
+                  sold={p.sold}
+                  compact
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

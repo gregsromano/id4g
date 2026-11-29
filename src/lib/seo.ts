@@ -9,6 +9,25 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.id4g.co
 
 export const SITE_NAME = "I'm Down For The Gospel";
 
+/**
+ * The storefront page that lists a product category, for breadcrumbs.
+ * Categories without their own page (Sweatshirt, Other...) return null.
+ */
+export function categoryPage(category: string | null): { label: string; path: string } | null {
+  switch (category) {
+    case "T-Shirt":
+      return { label: "Tees", path: "/shop/tees" };
+    case "Hoodie":
+      return { label: "Hoodies", path: "/shop/hoodies" };
+    case "Hat":
+      return { label: "Hats", path: "/shop/hats" };
+    case "One of One":
+      return { label: "One of One Originals", path: "/one-of-one" };
+    default:
+      return null;
+  }
+}
+
 /** Absolute URL for a site-relative path — canonicals and JSON-LD need absolute. */
 export function absoluteUrl(path: string): string {
   return new URL(path, SITE_URL).toString();
