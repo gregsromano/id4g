@@ -23,6 +23,8 @@ type CartContextValue = {
   subtotalCents: number;
   shippingCents: number;
   totalCents: number;
+  /** Whether the saved cart has been read from localStorage yet. Adding before then could be overwritten by it. */
+  ready: boolean;
   /** Cart drawer open state. */
   isOpen: boolean;
   openCart: () => void;
@@ -160,6 +162,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       subtotalCents,
       shippingCents,
       totalCents: subtotalCents + shippingCents,
+      ready: hydrated,
       isOpen,
       openCart: () => setIsOpen(true),
       closeCart: () => setIsOpen(false),
@@ -201,7 +204,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       },
       clear: () => setItems([]),
     };
-  }, [items, isOpen]);
+  }, [items, isOpen, hydrated]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
