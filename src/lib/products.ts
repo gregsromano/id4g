@@ -1047,3 +1047,49 @@ export async function getNextDrop(): Promise<NextDrop | null> {
     [...images].sort((a, b) => a.position - b.position).find((image) => !isVideoUrl(image.url)) ?? null;
   return { id: row.id, name: row.name, slug: row.slug, launchAt: row.launch_at, image: cover };
 }
+
+export type DeleteImpact = { orders: number; reviews: number; waitlist: number };
+
+/**
+ * What deleting a product takes with it, for the confirmation in the editor.
+ * Orders are only counted: each keeps its own copy of the items it bought
+ * (name, size, price), so order history isn't affected.
+ */
+export async function productDeleteImpact(id: string): Promise<DeleteImpact> {
+  assertServiceRoleConfigured();
+  const db = getSupabaseAdmin();
+  const [orders, reviews, waitlist] = await Promise.all([
+    // jsonb containment: orders whose items array has a line for this product.
+    db
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .filter("items", "cs", JSON.stringify([{ productId: id }])),
+    db.from("reviews").select("id", { count: "exact", head: true }).eq("product_id", id),
+    db.from("product_waitlist").select("id", { count: "exact", head: true }).eq("product_id", id),
+  ]);
+  return { orders: orders.count ?? 0, reviews: reviews.count ?? 0, waitlist: waitlist.count ?? 0 };
+}
+
+/**
+ * Permanently deletes a product. The database removes its sizes, reviews and
+ * waitlist signups with it (on delete cascade) and un-pins it; its uploaded
+ * photos and videos are removed from storage too. Past orders are untouched —
+ * they hold their own copy of each item.
+ */
+export async function deleteProduct(id: string): Promise<void> {
+  assertServiceRoleConfigured();
+  const db = getSupabaseAdmin();
+
+  const { error } = await db.from("products").delete().eq("id", id);
+  if (error) fail("delete product", error);
+
+  // After the row is gone, so a storage hiccup can never leave a live
+  // product with missing photos. Leftover files are harmless.
+  const folder = `products/${id}`;
+  const { data: files } = await db.storage.from("images").list(folder, { limit: 1000 });
+  const paths = (files ?? []).map((file) => `${folder}/${file.name}`);
+  if (paths.length > 0) {
+    const { error: removeError } = await db.storage.from("images").remove(paths);
+    if (removeError) console.error("[products] product deleted but photos not removed", { id, message: removeError.message });
+  }
+}

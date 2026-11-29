@@ -11,6 +11,7 @@ import { cartesianCombinations, parseOptionsText, PRODUCT_CATEGORIES } from "@/l
 import {
   appendProductImages,
   createProduct,
+  deleteProduct,
   getProductWithVariants,
   removeProductImage,
   reorderProducts,
@@ -688,4 +689,24 @@ export async function setDropCountdownAction(
   revalidatePath("/", "layout");
   revalidatePath("/admin/products");
   return { ok: true };
+}
+
+
+/**
+ * Permanently deletes a product (see deleteProduct). The editor makes the
+ * admin type DELETE first; that's checked again here so a stray request
+ * can't skip it.
+ */
+export async function deleteProductAction(id: string, confirmation: string): Promise<{ error: string } | void> {
+  await requireAdmin();
+  if (!UUID_RE.test(id)) return { error: "Unknown product." };
+  if (confirmation.trim().toUpperCase() !== "DELETE") return { error: "Type DELETE to confirm." };
+  try {
+    await deleteProduct(id);
+  } catch {
+    return { error: "Could not delete the product. Try again." };
+  }
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/products");
+  redirect("/admin/products");
 }

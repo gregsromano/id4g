@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { getProductWithVariants } from "@/lib/products";
+import { getProductWithVariants, productDeleteImpact } from "@/lib/products";
 import { formatPrice } from "@/lib/product";
 import { optionsToText, PRODUCT_CATEGORIES } from "@/lib/product-options";
 import ImageReorderGrid from "@/components/admin/ImageReorderGrid";
@@ -8,6 +8,7 @@ import SeoField from "@/components/admin/SeoField";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import SaleFields from "@/components/admin/SaleFields";
 import DropFields from "@/components/admin/DropFields";
+import DeleteProductButton from "@/components/admin/DeleteProductButton";
 import { waitlistCount } from "@/lib/waitlist";
 import SaveButton from "@/components/admin/SaveButton";
 import SizeOptionsField from "@/components/admin/SizeOptionsField";
@@ -30,7 +31,9 @@ export default async function AdminProductEditPage({
 }) {
   const { id } = await params;
   const product = await getProductWithVariants(id);
-  const waiting = product ? await waitlistCount(product.id) : 0;
+  const [waiting, deleteImpact] = product
+    ? await Promise.all([waitlistCount(product.id), productDeleteImpact(product.id)])
+    : [0, { orders: 0, reviews: 0, waitlist: 0 }];
 
   if (!product) notFound();
 
@@ -381,6 +384,17 @@ export default async function AdminProductEditPage({
           </div>
         </section>
       )}
+
+      {/* Permanent delete, last on the page and behind a typed confirmation.
+          Archive (above) is the reversible way to take a piece down. */}
+      <section className="mt-6 border border-[var(--border)] p-6">
+        <span className="section-label">Delete</span>
+        <p className="mb-4 mt-2 max-w-prose text-sm text-[var(--text-muted)]">
+          Remove this product for good, with its photos, sizes and reviews. Past orders keep
+          their details.
+        </p>
+        <DeleteProductButton id={product.id} name={product.name} impact={deleteImpact} />
+      </section>
     </div>
   );
 }
