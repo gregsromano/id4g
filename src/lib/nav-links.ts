@@ -85,6 +85,7 @@ export function siteMapSections(hiddenIds: string[]): SiteMapSection[] {
       links: [
         ...byId(["home", "shop", "one-of-one"]),
         { id: "verses", label: "The Verses", href: "/verses" },
+        { id: "lookbook", label: "Lookbook", href: "/lookbook" },
       ],
     },
     { heading: "Company", links: byId(["about", "contact", "custom-orders"]) },

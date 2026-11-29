@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { isVideoUrl } from "@/lib/media";
 import { listActiveProducts } from "@/lib/products";
-import { listLifestyleImages } from "@/lib/lifestyle";
+import { LIFESTYLE_PAGE_SIZE, listLifestyleImages } from "@/lib/lifestyle";
 import { listingPriceLabels } from "@/lib/product";
 import { getSiteSettings } from "@/lib/settings";
 import { absoluteUrl, jsonLdScript, SITE_NAME } from "@/lib/seo";
@@ -169,30 +169,12 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Cream urgency panel */}
+      {/* Cream statement strip. Small, widely spaced type rather than the
+          old full-width bold line: it was the loudest thing on the page,
+          which read as a sale banner rather than a fashion line. */}
       <section style={{ background: "var(--bg-cream)" }}>
-        <div className="mx-auto max-w-6xl px-6 py-8 sm:py-10 xl:max-w-none">
-          {/*
-            xl:max-w-none: past 1280px this banner breaks out of the site's
-            normal 6xl content column so the single-line text below has the
-            full viewport (minus padding) to grow into, not just 1104px of
-            it — otherwise the font-size formula would overflow once the
-            6xl cap stopped the container from growing with the window.
-
-            Below xl, this wraps to 2-3 lines at the stepped sizes — there's
-            no way around that and still have it read at a glance (the full
-            phrase is ~80 characters; shrunk small enough to fit one line on
-            a phone, it's no longer "bigger," it's illegible).
-
-            From xl up there's finally room: `whitespace-nowrap` forces one
-            line, and the font-size is a `calc()` tied directly to viewport
-            width — not a Tailwind step — tuned (via a Puppeteer measurement
-            of this exact text's rendered width per px of font-size, ~54.43)
-            so it's always the largest size that still fits in exactly one
-            line, growing continuously as the window widens instead of
-            jumping at fixed breakpoints.
-          */}
-          <p className="text-center font-extrabold uppercase tracking-widest text-black text-xl sm:text-2xl lg:text-3xl xl:whitespace-nowrap xl:text-[clamp(1.25rem,calc(1.75vw_-_0.84px),3.5rem)]">
+        <div className="mx-auto max-w-6xl px-6 py-5 sm:py-6">
+          <p className="text-center text-xs font-medium uppercase tracking-[0.3em] text-black sm:text-sm">
             Hand Made &middot; Unique Distinct Design &middot; No Two Alike
             &middot; Every piece one of a kind
           </p>
@@ -311,13 +293,25 @@ export default async function Home() {
         <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="!text-4xl sm:!text-5xl">Lifestyle</h2>
+              <span className="section-label mb-3">Lookbook</span>
+              <h2 className="!text-4xl sm:!text-5xl">Worn in Faith</h2>
             </div>
+            {lifestyleImages.length > LIFESTYLE_PAGE_SIZE && (
+              <Link
+                href="/lookbook"
+                className="text-xs uppercase tracking-widest text-[var(--text-muted)] transition-colors hover:text-[var(--accent)]"
+              >
+                View the full lookbook &rarr;
+              </Link>
+            )}
           </div>
 
+          {/* One editorial spread here, no page buttons; every photo is on
+              /lookbook. */}
           <LifestyleGallery
             images={lifestyleImages}
             randomize={settings.randomizeLifestyle}
+            limit={LIFESTYLE_PAGE_SIZE}
           />
         </div>
       </section>

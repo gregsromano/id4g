@@ -55,9 +55,16 @@ function shuffled<T>(items: T[]): T[] {
 export default function LifestyleGallery({
   images: ordered,
   randomize = false,
+  limit,
 }: {
   images: Item[];
   randomize?: boolean;
+  /**
+   * Show just this many photos, all at once, with no page controls — the
+   * homepage's single editorial spread (the full set is on /lookbook). Pass
+   * the image count to show everything unpaginated.
+   */
+  limit?: number;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -100,10 +107,10 @@ export default function LifestyleGallery({
     () => false, // server + hydration pass
   );
 
-  const images = useMemo(
-    () => (randomize && mounted ? shuffledImages : ordered),
-    [randomize, mounted, shuffledImages, ordered],
-  );
+  const images = useMemo(() => {
+    const all = randomize && mounted ? shuffledImages : ordered;
+    return limit === undefined ? all : all.slice(0, limit);
+  }, [randomize, mounted, shuffledImages, ordered, limit]);
 
   /**
    * The visible page lives in the URL (?lookbook=2) rather than in component
@@ -132,11 +139,13 @@ export default function LifestyleGallery({
   // gallery rather than stopping at a page boundary.
   const [lightbox, setLightbox] = useState<number | null>(null);
 
-  const pageCount = Math.max(1, Math.ceil(images.length / LIFESTYLE_PAGE_SIZE));
+  // With a limit everything shows at once: a single "page".
+  const pageSize = limit === undefined ? LIFESTYLE_PAGE_SIZE : Math.max(1, images.length);
+  const pageCount = Math.max(1, Math.ceil(images.length / pageSize));
   // Guard against a stale page if the list ever shrinks under a live update.
   const current = Math.min(page, pageCount);
-  const start = (current - 1) * LIFESTYLE_PAGE_SIZE;
-  const visible = images.slice(start, start + LIFESTYLE_PAGE_SIZE);
+  const start = (current - 1) * pageSize;
+  const visible = images.slice(start, start + pageSize);
 
   const show = useCallback(
     (index: number) => {
@@ -146,9 +155,9 @@ export default function LifestyleGallery({
       setLightbox(next);
       // Keep the mosaic behind the lightbox on the page that holds the photo
       // being viewed, so closing it leaves you where you ended up.
-      setPage(Math.floor(next / LIFESTYLE_PAGE_SIZE) + 1);
+      if (limit === undefined) setPage(Math.floor(next / pageSize) + 1);
     },
-    [images.length, setPage],
+    [images.length, setPage, limit, pageSize],
   );
 
   useEffect(() => {
