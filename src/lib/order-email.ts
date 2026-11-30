@@ -219,7 +219,7 @@ async function sendEmail(
         "Idempotency-Key": `${label}-${stripeSessionId}`,
       },
       body: JSON.stringify({
-        from: process.env.ORDER_EMAIL_FROM || "ID4G Orders <onboarding@resend.dev>",
+        from: process.env.ORDER_EMAIL_FROM || "I'm Down For The Gospel Orders <onboarding@resend.dev>",
         to: message.to,
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
         subject: message.subject,
