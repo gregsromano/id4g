@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "@/lib/cart-context";
 import { formatPrice } from "@/lib/product";
+
+const EMAIL_STORAGE_KEY = "id4g_checkout_email";
+/** Same loose check the checkout route applies; Stripe does the strict one. */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function CartDrawer() {
   const {
@@ -17,9 +21,24 @@ export default function CartDrawer() {
   } = useCart();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+
+  // Remembered between visits so a returning shopper doesn't retype it.
+  // Read after mount: localStorage doesn't exist during the server render.
+  useEffect(() => {
+    const saved = localStorage.getItem(EMAIL_STORAGE_KEY);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (saved) setEmail(saved);
+  }, []);
 
   async function handleCheckout() {
     if (items.length === 0) return;
+    const trimmed = email.trim();
+    if (!EMAIL_RE.test(trimmed)) {
+      setError("Enter your email so we can send your receipt.");
+      return;
+    }
+    localStorage.setItem(EMAIL_STORAGE_KEY, trimmed);
     setError(null);
     setLoading(true);
     try {
@@ -27,6 +46,7 @@ export default function CartDrawer() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          email: trimmed,
           items: items.map((i) => ({
             productId: i.productId,
             variantId: i.variantId,
@@ -182,6 +202,27 @@ export default function CartDrawer() {
                 Choose free local pickup at checkout to skip shipping. Sales tax
                 calculated at checkout.
               </p>
+
+              {/* Asked here rather than only on Stripe's page: Stripe doesn't
+                  hand back an email typed into a checkout that's abandoned,
+                  so the cart-reminder email would have no one to go to.
+                  Passed to Stripe as customer_email, already filled in. */}
+              <label htmlFor="cart-email" className="mb-1 block text-xs uppercase tracking-widest text-[var(--text-muted)]">
+                Email
+              </label>
+              <input
+                id="cart-email"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleCheckout();
+                }}
+                className="mb-3 w-full border border-[var(--border)] bg-transparent px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--text-primary)] focus:outline-none"
+              />
 
               {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
 

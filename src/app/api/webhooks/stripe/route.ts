@@ -218,7 +218,9 @@ export async function POST(req: NextRequest) {
   // starting a fresh checkout). Never fails the webhook: worst case, no email.
   if (event.type === "checkout.session.expired") {
     const session = event.data.object as Stripe.Checkout.Session;
-    const email = session.customer_details?.email;
+    // customer_details is empty on an abandoned session in practice, so
+    // fall back to the address the cart drawer passed as customer_email.
+    const email = session.customer_details?.email ?? session.customer_email;
     const recoveryUrl = session.after_expiration?.recovery?.url;
     if (session.consent?.promotions === "opt_in" && email && recoveryUrl) {
       try {

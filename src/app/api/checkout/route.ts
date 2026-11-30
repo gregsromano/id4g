@@ -32,6 +32,16 @@ type NormalizedLine = {
   onSale: boolean;
 };
 
+/** Loose shape check only; Stripe rejects anything it can't email. */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The shopper's email from the cart drawer, or undefined when absent or malformed. */
+function checkoutEmail(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const email = value.trim();
+  return email.length <= 254 && EMAIL_RE.test(email) ? email : undefined;
+}
+
 /** Stripe metadata values are capped at 500 chars; this leaves headroom. */
 const MAX_CUSTOM_NOTE_LENGTH = 300;
 
@@ -236,6 +246,11 @@ export async function POST(req: NextRequest) {
       allowed_countries: ["US"],
     },
     line_items,
+    // From the cart drawer. Prefills Stripe's email field, and — unlike an
+    // email typed on Stripe's page — stays on the session if the shopper
+    // walks away, so the cart reminder below has an address to send to.
+    // Undefined (an older cached cart page) just leaves Stripe to ask.
+    customer_email: checkoutEmail(body?.email),
     metadata: {
       items_summary: itemsSummary,
     },
