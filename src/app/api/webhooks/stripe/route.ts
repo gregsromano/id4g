@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
+import { getProductCoverPhotos } from "@/lib/products";
+import { isUuid } from "@/lib/line-pricing";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { UNIT_WEIGHT_OZ, type OrderItem } from "@/lib/fulfillment";
 import Stripe from "stripe";
@@ -230,16 +232,30 @@ export async function POST(req: NextRequest) {
           .ilike("customer_email", email)
           .gte("created_at", new Date(session.created * 1000).toISOString());
         if (!count) {
-          const lineItems = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 20 });
-          const productNames = [
-            ...new Set(lineItems.data.map((line) => line.description).filter((n): n is string => !!n)),
-          ];
-          if (productNames.length > 0) {
+          // price.product expanded for the productId the checkout route put
+          // in its metadata, which is how the email finds each cover photo.
+          const lineItems = await getStripe().checkout.sessions.listLineItems(session.id, {
+            limit: 20,
+            expand: ["data.price.product"],
+          });
+          const byProduct = new Map<string, string>();
+          for (const line of lineItems.data) {
+            const product = line.price?.product;
+            const meta =
+              product && typeof product === "object" && !product.deleted ? product.metadata : undefined;
+            const productId = meta?.productId;
+            // The plain product name, without the size the line description carries.
+            const name = (productId && meta?.name) || line.description;
+            // One row per product: two sizes of the same tee is one photo.
+            if (name && !byProduct.has(productId ?? name)) byProduct.set(productId ?? name, name);
+          }
+          if (byProduct.size > 0) {
+            const covers = await getProductCoverPhotos([...byProduct.keys()].filter(isUuid)).catch(() => new Map<string, string>());
             await sendCheckoutRecovery({
               stripeSessionId: session.id,
               email,
               customerName: session.customer_details?.name ?? null,
-              productNames,
+              items: [...byProduct].map(([key, name]) => ({ name, imageUrl: covers.get(key) ?? null })),
               recoveryUrl,
             });
           }

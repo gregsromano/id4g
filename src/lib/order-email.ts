@@ -505,7 +505,8 @@ export async function sendCheckoutRecovery(input: {
   stripeSessionId: string;
   email: string;
   customerName: string | null;
-  productNames: string[];
+  /** One per product left in the cart; imageUrl is the cover photo as stored (absolute or site-relative), or null. */
+  items: { name: string; imageUrl: string | null }[];
   recoveryUrl: string;
 }): Promise<void> {
   if (!process.env.ORDER_EMAIL_FROM || !STORE_MAILING_ADDRESS) {
@@ -515,8 +516,8 @@ export async function sendCheckoutRecovery(input: {
     return;
   }
   const firstName = (input.customerName ?? "").trim().split(/\s+/)[0] || null;
-  const what =
-    input.productNames.length === 1 ? input.productNames[0] : `${input.productNames.length} pieces`;
+  const productNames = input.items.map((i) => i.name);
+  const what = productNames.length === 1 ? productNames[0] : `${productNames.length} pieces`;
   const subject = `Still thinking about ${what}?`;
   const optOut = "You're getting this because you opted in to ID4G emails at checkout. Reply \"unsubscribe\" and we won't email you again.";
   const text = [
@@ -534,7 +535,7 @@ export async function sendCheckoutRecovery(input: {
   const html = brandedEmail(`
       <h1 style="margin:0 0 10px;font-size:24px">Still thinking about ${esc(what)}${firstName ? `, ${esc(firstName)}` : ""}?</h1>
       <p style="margin:0 0 6px;color:#444;line-height:1.5">You left ${esc(what)} in your cart. Every piece is hand-made in small batches, so we can't promise it'll be here later.</p>
-      ${input.productNames.length > 1 ? `<ul style="margin:8px 0 0;padding-left:18px;color:#444">${input.productNames.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      ${cartItemsHtml(input.items)}
       <p style="margin:22px 0"><a href="${esc(input.recoveryUrl)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px">Finish your order</a></p>
       <p style="margin:0;color:#444;line-height:1.5">Questions about sizing or anything else? Just reply to this email.</p>
       <p style="margin:24px 0 0;font-size:12px;color:#999;line-height:1.5">${esc(optOut)}<br>I'm Down For The Gospel · ${esc(STORE_MAILING_ADDRESS)}</p>`);
@@ -545,6 +546,33 @@ export async function sendCheckoutRecovery(input: {
     html,
     text,
   });
+}
+
+/**
+ * A product photo sized for email: the original uploads are ~2 MB PNGs, so
+ * this goes through the site's own image resizer (next/image's endpoint,
+ * ~50 KB at this width). It serves PNG to mail apps that can't show WebP,
+ * and the remote host is already allowed in next.config for product cards.
+ */
+function emailImageUrl(src: string): string {
+  return absoluteUrl(`/_next/image?url=${encodeURIComponent(src)}&w=384&q=75`);
+}
+
+/** The cart's pieces as photo + name rows. Tables, because many mail apps ignore flexbox. */
+function cartItemsHtml(items: { name: string; imageUrl: string | null }[]): string {
+  const rows = items
+    .map(
+      (item) => `<tr>
+        <td style="padding:8px 14px 8px 0;width:120px;vertical-align:middle">${
+          item.imageUrl
+            ? `<img src="${esc(emailImageUrl(item.imageUrl))}" width="120" alt="${esc(item.name)}" style="display:block;width:120px;height:auto;border:0;background:#f2f2f2">`
+            : ""
+        }</td>
+        <td style="padding:8px 0;vertical-align:middle;font-weight:700;color:#111">${esc(item.name)}</td>
+      </tr>`,
+    )
+    .join("");
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:14px 0 0;border-collapse:collapse;width:100%">${rows}</table>`;
 }
 
 /**

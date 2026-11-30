@@ -738,6 +738,32 @@ export async function removeProductImage(productId: string, url: string): Promis
 }
 
 /**
+ * Each product's cover photo — the first entry that isn't a video, or its
+ * poster frame when only videos come first. Keyed by product id; a product
+ * with no photo is left out. Used by emails, which can't play a video.
+ */
+export async function getProductCoverPhotos(productIds: string[]): Promise<Map<string, string>> {
+  assertServiceRoleConfigured();
+  const covers = new Map<string, string>();
+  if (productIds.length === 0) return covers;
+
+  const { data, error } = await getSupabaseAdmin()
+    .from("products")
+    .select("id, images")
+    .in("id", productIds);
+  if (error) fail("load product cover photos", error);
+
+  for (const row of (data ?? []) as { id: string; images: unknown }[]) {
+    const images = Array.isArray(row.images) ? (row.images as ProductImage[]) : [];
+    const photo = images.find((i) => i?.url && !isVideoUrl(i.url))?.url;
+    const poster = images.find((i) => i?.posterUrl)?.posterUrl;
+    const url = photo ?? poster;
+    if (url) covers.set(row.id, url);
+  }
+  return covers;
+}
+
+/**
  * Moves an image to position 0 — the storefront grid and gallery both use
  * `images[0]` as the cover/first-shown photo, so this is how an admin
  * chooses which upload is "the" image without needing full drag-reorder.
