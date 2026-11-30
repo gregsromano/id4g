@@ -366,8 +366,7 @@ export function buildCustomerEmail(details: OrderEmailDetails): { subject: strin
   const html = `<!doctype html><html><body style="margin:0;background:#f2f2f2;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#111">
   <div style="max-width:560px;margin:0 auto">
     <div style="background:#050505;padding:22px 28px">
-      <a href="${esc(absoluteUrl("/"))}" style="color:#fff;text-decoration:none;font-size:26px;font-weight:900;letter-spacing:.04em">ID4G</a>
-      <div style="color:#38d6f5;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:2px">I'm Down For The Gospel</div>
+${EMAIL_LOGO}
     </div>
     <div style="background:#fff;padding:28px">
       <h1 style="margin:0 0 6px;font-size:24px">Thanks for your order${firstName ? `, ${esc(firstName)}` : ""}!</h1>
@@ -402,12 +401,20 @@ export function buildCustomerEmail(details: OrderEmailDetails): { subject: strin
 }
 
 /** Header and footer shared by the customer-facing emails below. */
+/**
+ * The site logo for email headers. A PNG copy of /idfg-logo.webp (many mail
+ * apps, Outlook included, can't show WebP), flattened onto the header's
+ * black so it looks right even where a mail app drops transparency. Shown
+ * at 120px from a 240px file so it stays sharp on retina screens. The alt
+ * text stands in when images are blocked.
+ */
+const EMAIL_LOGO = `<a href="${esc(absoluteUrl("/"))}" style="text-decoration:none"><img src="${esc(absoluteUrl("/email-logo.png"))}" width="120" alt="ID4G — I'm Down For The Gospel" style="display:block;width:120px;height:auto;border:0;color:#fff;font-size:18px;font-weight:900"></a>`;
+
 function brandedEmail(body: string): string {
   return `<!doctype html><html><body style="margin:0;background:#f2f2f2;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#111">
   <div style="max-width:560px;margin:0 auto">
     <div style="background:#050505;padding:22px 28px">
-      <a href="${esc(absoluteUrl("/"))}" style="color:#fff;text-decoration:none;font-size:26px;font-weight:900;letter-spacing:.04em">ID4G</a>
-      <div style="color:#38d6f5;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-top:2px">I'm Down For The Gospel</div>
+${EMAIL_LOGO}
     </div>
     <div style="background:#fff;padding:28px">${body}</div>
     <p style="margin:0;padding:18px 28px;font-size:12px;color:#999;text-align:center">
