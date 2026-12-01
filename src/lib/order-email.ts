@@ -193,6 +193,13 @@ function notifyAddresses(): string[] {
     .filter(Boolean);
 }
 
+/** Swap the display name on a `Name <address>` sender, keeping the address. */
+function senderAs(from: string, name: string | undefined): string {
+  if (!name) return from;
+  const address = from.match(/<([^>]+)>/)?.[1] ?? from.trim();
+  return `${name} <${address}>`;
+}
+
 /**
  * One Resend send. Never throws: the customer has paid and the order is
  * already saved, so a mail hiccup must not turn into a webhook failure
@@ -202,7 +209,15 @@ function notifyAddresses(): string[] {
 async function sendEmail(
   label: string,
   stripeSessionId: string,
-  message: { to: string[]; replyTo?: string | null; subject: string; html: string; text: string },
+  message: {
+    to: string[];
+    replyTo?: string | null;
+    subject: string;
+    html: string;
+    text: string;
+    /** Display name to send as instead of the one in ORDER_EMAIL_FROM (same address). */
+    senderName?: string;
+  },
 ): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || message.to.length === 0) {
@@ -219,7 +234,10 @@ async function sendEmail(
         "Idempotency-Key": `${label}-${stripeSessionId}`,
       },
       body: JSON.stringify({
-        from: process.env.ORDER_EMAIL_FROM || "I'm Down For The Gospel Orders <onboarding@resend.dev>",
+        from: senderAs(
+          process.env.ORDER_EMAIL_FROM || "I'm Down For The Gospel Orders <onboarding@resend.dev>",
+          message.senderName,
+        ),
         to: message.to,
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
         subject: message.subject,
@@ -621,5 +639,71 @@ export async function sendDropLive(input: {
     subject,
     html,
     text,
+  });
+}
+
+/**
+ * The welcome email with a new subscriber's one-time code (lib/subscribers).
+ * Sent once, when the code is created — a repeat signup with the same email
+ * is turned away before it gets here. Sent as "I'm Down For The Gospel"
+ * rather than "... Orders", since it isn't about an order. Returns whether it
+ * went out; a failure never blocks the signup, the code is on screen anyway.
+ */
+export const WELCOME_EMAIL_SUBJECT = "Your 15% off code is here";
+
+export async function sendWelcomeCode(input: {
+  email: string;
+  code: string;
+  percentOff: number;
+  /** The site-wide sale's end (ISO), when one is on: codes don't work on sale items until then. */
+  saleEndsAt: string | null;
+}): Promise<boolean> {
+  if (!process.env.ORDER_EMAIL_FROM) {
+    console.warn("[order-email] welcome email skipped: ORDER_EMAIL_FROM not set");
+    return false;
+  }
+  const shopUrl = absoluteUrl("/");
+  const terms = "One use. Cannot be combined with any other offers or promotions.";
+  const when = input.saleEndsAt
+    ? `Our current sale ends ${new Date(input.saleEndsAt).toLocaleDateString("en-US", {
+        timeZone: "America/Los_Angeles",
+        month: "long",
+        day: "numeric",
+      })} — use your code on your first order after that.`
+    : "Enter it at checkout on your first order.";
+  const optOut = `You're getting this because you signed up at id4g.com. Reply "unsubscribe" and we won't email you again.`;
+  const address = STORE_MAILING_ADDRESS ? `I'm Down For The Gospel · ${STORE_MAILING_ADDRESS}` : "I'm Down For The Gospel";
+  const text = [
+    "Welcome to the family.",
+    "",
+    `Here's ${input.percentOff}% off your first order: ${input.code}`,
+    "",
+    when,
+    terms,
+    "",
+    `Shop now: ${shopUrl}`,
+    "",
+    "You'll also be first to hear about new drops. Every piece is hand-made in small batches, so they don't last long.",
+    "",
+    optOut,
+    address,
+  ].join("\n");
+  const html = brandedEmail(`
+      <div style="display:none;max-height:0;overflow:hidden">Your code ${esc(input.code)} takes ${input.percentOff}% off your first order.</div>
+      <h1 style="margin:0 0 10px;font-size:24px">Welcome to the family</h1>
+      <p style="margin:0 0 18px;color:#444;line-height:1.5">Thanks for signing up. Here's ${input.percentOff}% off your first order:</p>
+      <div style="border:2px dashed #111;padding:18px;text-align:center;font-family:Menlo,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:.12em;color:#111">${esc(input.code)}</div>
+      <p style="margin:14px 0 0;color:#444;line-height:1.5">${esc(when)}</p>
+      <p style="margin:4px 0 0;color:#777;font-size:13px;line-height:1.5">${esc(terms)}</p>
+      <p style="margin:22px 0"><a href="${esc(shopUrl)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px">Shop now</a></p>
+      <p style="margin:0;color:#444;line-height:1.5">You'll also be first to hear about new drops. Every piece is hand-made in small batches, so they don't last long.</p>
+      <p style="margin:24px 0 0;font-size:12px;color:#999;line-height:1.5">${esc(optOut)}<br>${esc(address)}</p>`);
+  return sendEmail("welcome-code", input.code, {
+    to: [input.email],
+    replyTo: process.env.ORDER_REPLY_TO || notifyAddresses()[0] || null,
+    subject: WELCOME_EMAIL_SUBJECT,
+    html,
+    text,
+    senderName: "I'm Down For The Gospel",
   });
 }

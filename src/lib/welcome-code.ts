@@ -15,9 +15,10 @@ function day(iso: string): string {
   });
 }
 
-export function welcomeCodeNote(saleEndsAt: string | null): string {
+export function welcomeCodeNote(saleEndsAt: string | null, emailed = false): string {
+  const sent = emailed ? " We've also emailed it to you." : "";
   if (saleEndsAt) {
-    return `Use it once the current sale ends on ${day(saleEndsAt)}. One use. ${WELCOME_CODE_TERMS}`;
+    return `Use it once the current sale ends on ${day(saleEndsAt)}. One use. ${WELCOME_CODE_TERMS}${sent}`;
   }
-  return `Use this code at checkout. One use. ${WELCOME_CODE_TERMS}`;
+  return `Use this code at checkout. One use. ${WELCOME_CODE_TERMS}${sent}`;
 }

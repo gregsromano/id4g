@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createDiscountCode } from "./discounts";
+import { sendWelcomeCode } from "./order-email";
 import { sitewideSaleStatus } from "./product";
 import { getSiteSettings } from "./settings";
 import { assertServiceRoleConfigured, getSupabaseAdmin } from "./supabase";
@@ -32,7 +33,8 @@ export type SubscribeResult =
   | {
       ok: true;
       code: string;
-      alreadySubscribed: boolean;
+      /** Whether the welcome email with the code went out. */
+      emailed: boolean;
       /**
        * New codes only: when a site-wide sale is on, when it ends (ISO) —
        * codes can't be used on sale items, so the code is only usable after.
@@ -91,8 +93,8 @@ function randomSuffix(length = 6): string {
  *
  * The INSERT happens before the Stripe code is created, and that order is the
  * whole safety property: the email is the primary key, so a duplicate submit
- * loses the race at the database and returns the existing row's code instead
- * of minting a second one. Doing it the other way round — check, then create,
+ * loses the race at the database and is turned away instead of minting a
+ * second code. The new code is shown on screen and emailed to them. Doing it the other way round — check, then create,
  * then insert — races across serverless instances and hands the same person
  * two 15%-off codes.
  *
@@ -191,9 +193,13 @@ export async function subscribeEmail(input: SubscribeInput): Promise<SubscribeRe
 
   const existingCode = existing.discount_code;
   if (existingCode) {
-    // Already signed up: show the SAME code again rather than a second one.
-    // Someone who lost the tab should not have to be told "no".
-    return { ok: true, code: existingCode, alreadySubscribed: true };
+    // One signup per email: the code was shown and emailed the first time.
+    // Not shown again here, so typing someone else's address can't reveal
+    // their code.
+    return {
+      ok: false,
+      message: "This email is already signed up. Each email gets one code.",
+    };
   }
 
   const code = `WELCOME-${randomSuffix()}`;
@@ -238,11 +244,19 @@ export async function subscribeEmail(input: SubscribeInput): Promise<SubscribeRe
     });
   }
 
+  const saleEndsIso = saleEndsAt === null ? null : new Date(saleEndsAt).toISOString();
+  const emailed = await sendWelcomeCode({
+    email,
+    code,
+    percentOff: WELCOME_PERCENT_OFF,
+    saleEndsAt: saleEndsIso,
+  });
+
   return {
     ok: true,
     code,
-    alreadySubscribed: false,
-    saleEndsAt: saleEndsAt === null ? null : new Date(saleEndsAt).toISOString(),
+    emailed,
+    saleEndsAt: saleEndsIso,
   };
 }
 

@@ -15,8 +15,8 @@ import { subscribeEmail } from "@/lib/subscribers";
  * objects, so it is the one most worth abusing: every accepted request mints
  * a promotion code. Three things bound that. The popup setting must be on.
  * The IP is rate limited below. And the subscriber table's primary key is the
- * email, so repeat submits of the SAME address return the existing code
- * rather than minting another, no matter how many instances serve them.
+ * email, so a repeat submit of the SAME address is turned away rather than
+ * minting another code, no matter how many instances serve them.
  */
 
 /**
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     code: result.code,
-    alreadySubscribed: result.alreadySubscribed,
+    emailed: result.emailed,
     saleEndsAt: result.saleEndsAt ?? null,
   });
 }

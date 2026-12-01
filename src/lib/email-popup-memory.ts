@@ -12,8 +12,8 @@
  * Every read and write is wrapped: storage can be blocked or throw (private
  * modes, strict settings). The worst case is seeing the popup again, never a
  * page that fails to render. This is per-browser — a subscriber on a new
- * device sees it once more, and the server hands back the SAME code for the
- * same email, so nothing is lost.
+ * device sees it once more; their code is already in their inbox, and the
+ * server turns away a second signup with the same email.
  */
 
 const SIGNED_UP_KEY = "id4g_email_popup_signed_up";

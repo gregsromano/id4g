@@ -10,8 +10,8 @@ import { welcomeCodeNote } from "@/lib/welcome-code";
  *
  * The EmailPopup only runs on the homepage, but most visitors from search
  * land on a product or verse page and never see it. This is the same offer
- * through the same /api/subscribe endpoint (so the same address always gets
- * the same code back), shown wherever they arrive. Email only: the SMS
+ * through the same /api/subscribe endpoint (one code per email, emailed to
+ * them too), shown wherever they arrive. Email only: the SMS
  * opt-in and its disclosure stay in the popup.
  */
 type Status = "idle" | "sending" | "done" | "error";
@@ -20,7 +20,6 @@ export default function FooterSignup({ percentOff }: { percentOff: number }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [code, setCode] = useState<string | null>(null);
-  const [repeat, setRepeat] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -42,8 +41,7 @@ export default function FooterSignup({ percentOff }: { percentOff: number }) {
         return;
       }
       setCode(data.code);
-      setRepeat(Boolean(data.alreadySubscribed));
-      setNote(welcomeCodeNote(data.saleEndsAt ?? null));
+      setNote(welcomeCodeNote(data.saleEndsAt ?? null, data.emailed === true));
       setStatus("done");
       // Signed up here counts too: don't pop the same offer at them later.
       rememberEmailSignup();
@@ -60,10 +58,9 @@ export default function FooterSignup({ percentOff }: { percentOff: number }) {
       </h2>
       {status === "done" && code ? (
         <p className="text-sm text-[var(--text-body)]">
-          {repeat ? "You're already on the list. Your code: " : "You're in. Your code for "}
-          {!repeat && `${percentOff}% off your first order: `}
+          You&apos;re in. Your code for {percentOff}% off your first order:{" "}
           <span className="font-mono tracking-widest text-[var(--accent)]">{code}</span>
-          {!repeat && <span className="mt-1 block text-[var(--text-muted)]">{note}</span>}
+          <span className="mt-1 block text-[var(--text-muted)]">{note}</span>
         </p>
       ) : (
         <>

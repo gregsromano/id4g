@@ -8,7 +8,7 @@ import {
   rememberEmailSignup,
   shouldHideEmailPopup,
 } from "@/lib/email-popup-memory";
-import { WELCOME_CODE_TERMS, welcomeCodeNote } from "@/lib/welcome-code";
+import { welcomeCodeNote } from "@/lib/welcome-code";
 
 /**
  * Homepage email capture: address in, one-time 15% code out.
@@ -28,7 +28,6 @@ export default function EmailPopup() {
   const [smsConsent, setSmsConsent] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [code, setCode] = useState<string | null>(null);
-  const [repeat, setRepeat] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -82,8 +81,7 @@ export default function EmailPopup() {
       }
 
       setCode(data.code);
-      setRepeat(Boolean(data.alreadySubscribed));
-      setNote(welcomeCodeNote(data.saleEndsAt ?? null));
+      setNote(welcomeCodeNote(data.saleEndsAt ?? null, data.emailed === true));
       setStatus("done");
       rememberEmailSignup();
     } catch {
@@ -135,7 +133,7 @@ export default function EmailPopup() {
         {status === "done" && code ? (
           <div className="text-center">
             <span className="section-label">
-              {repeat ? "Already on the list" : "You're in"}
+              You&apos;re in
             </span>
             <h2
               id="email-popup-title"
@@ -144,9 +142,7 @@ export default function EmailPopup() {
               15% off
             </h2>
             <p className="mt-3 text-sm text-[var(--text-body)]">
-              {repeat
-                ? `You already have a code — here it is again. ${WELCOME_CODE_TERMS}`
-                : note}
+              {note}
             </p>
 
             <button
