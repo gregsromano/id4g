@@ -44,7 +44,7 @@ export default function EmailPopupToggle({ enabled }: { enabled: boolean }) {
           </h2>
           <p className="mt-1 max-w-prose text-sm text-[var(--text-muted)]">
             {on
-              ? "Visitors see the popup 5 seconds after landing on the homepage, once each. Giving an email returns a one-time 15% off code."
+              ? "Visitors see the popup 5 seconds after landing on the homepage. Closing it hides it until their next visit; once someone signs up they never see it again on that device. Giving an email returns a one-time 15% off code."
               : "The popup is hidden and no new codes are handed out. Codes already given still work until they are used or expire."}
           </p>
         </div>

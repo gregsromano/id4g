@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { rememberEmailSignup } from "@/lib/email-popup-memory";
 import { welcomeCodeNote } from "@/lib/welcome-code";
 
 /**
@@ -44,6 +45,8 @@ export default function FooterSignup({ percentOff }: { percentOff: number }) {
       setRepeat(Boolean(data.alreadySubscribed));
       setNote(welcomeCodeNote(data.expiresAt ?? null, data.saleEndsAt ?? null));
       setStatus("done");
+      // Signed up here counts too: don't pop the same offer at them later.
+      rememberEmailSignup();
     } catch {
       setError("Could not reach the server. Please try again.");
       setStatus("error");
