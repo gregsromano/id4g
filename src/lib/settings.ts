@@ -141,20 +141,36 @@ const DEFAULTS: SiteSettings = {
   dropCountdown: { home: true, banner: false, card: true },
 };
 
+const BASE_SETTINGS_COLUMNS =
+  "randomize_products, randomize_lifestyle, email_popup_enabled, pinned_product_id, hidden_nav_items, banner_text, banner_starts_at, banner_ends_at, banner_enabled, banner_bg_color, banner_text_color, banner_bold, banner_font_size, banner_font, sale_badge_bg_color, sale_badge_text_color, sitewide_sale_percent, sitewide_sale_enabled, sitewide_sale_starts_at, sitewide_sale_ends_at";
+const DROP_COUNTDOWN_SELECT = "drop_countdown_home, drop_countdown_banner, drop_countdown_card";
+
 export async function getSiteSettings(): Promise<SiteSettings> {
   assertServiceRoleConfigured();
 
-  const { data, error } = await getSupabaseAdmin()
-    .from("site_settings")
-    .select(
-      "randomize_products, randomize_lifestyle, email_popup_enabled, pinned_product_id, hidden_nav_items, banner_text, banner_starts_at, banner_ends_at, banner_enabled, banner_bg_color, banner_text_color, banner_bold, banner_font_size, banner_font, sale_badge_bg_color, sale_badge_text_color, sitewide_sale_percent, sitewide_sale_enabled, sitewide_sale_starts_at, sitewide_sale_ends_at, drop_countdown_home, drop_countdown_banner, drop_countdown_card",
-    )
-    .eq("id", SETTINGS_ID)
-    .maybeSingle();
+  const read = (columns: string) =>
+    getSupabaseAdmin().from("site_settings").select(columns).eq("id", SETTINGS_ID).maybeSingle();
 
-  if (error || !data) return DEFAULTS;
+  let { data, error } = await read(`${BASE_SETTINGS_COLUMNS}, ${DROP_COUNTDOWN_SELECT}`);
 
-  const row = data as {
+  // A column the code asks for but the database does not have yet (a
+  // migration not run, or edited after it ran) fails the WHOLE select. That
+  // used to drop every setting to its default at once — the popup, banner and
+  // sale all silently switched off. Retry without the newest columns so one
+  // missing column only costs its own feature.
+  if (error) {
+    console.error("[settings] full settings read failed; retrying without drop countdown columns", {
+      message: error.message,
+    });
+    ({ data, error } = await read(BASE_SETTINGS_COLUMNS));
+  }
+
+  if (error || !data) {
+    if (error) console.error("[settings] settings read failed; using defaults", { message: error.message });
+    return DEFAULTS;
+  }
+
+  const row = data as unknown as {
     randomize_products: boolean;
     randomize_lifestyle: boolean;
     email_popup_enabled: boolean;
@@ -175,9 +191,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     sitewide_sale_enabled: boolean | null;
     sitewide_sale_starts_at: string | null;
     sitewide_sale_ends_at: string | null;
-    drop_countdown_home: boolean | null;
-    drop_countdown_banner: boolean | null;
-    drop_countdown_card: boolean | null;
+    drop_countdown_home?: boolean | null;
+    drop_countdown_banner?: boolean | null;
+    drop_countdown_card?: boolean | null;
   };
 
   return {
