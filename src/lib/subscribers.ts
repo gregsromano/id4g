@@ -18,9 +18,6 @@ import { assertServiceRoleConfigured, getSupabaseAdmin } from "./supabase";
 
 export const WELCOME_PERCENT_OFF = 15;
 
-/** How long a welcome code stays redeemable. */
-const WELCOME_VALID_DAYS = 30;
-
 /**
  * The exact disclosure the SMS consent checkbox carries, stored per signup.
  *
@@ -37,11 +34,9 @@ export type SubscribeResult =
       code: string;
       alreadySubscribed: boolean;
       /**
-       * New codes only: when the code stops working (ISO), and, when a
-       * site-wide sale is on, when that sale ends — codes can't be used on
-       * sale items, so the code is only usable after it.
+       * New codes only: when a site-wide sale is on, when it ends (ISO) —
+       * codes can't be used on sale items, so the code is only usable after.
        */
-      expiresAt?: string;
       saleEndsAt?: string | null;
     }
   | { ok: false; message: string };
@@ -82,7 +77,7 @@ export function isValidEmail(input: string): boolean {
  * Four random characters from an alphabet with no 0/O or 1/I/L, so a code
  * read off a screen and typed by hand cannot be mistyped into someone
  * else's code. 32^4 is about a million combinations, which is ample given
- * each code is also single-use and expires.
+ * each code is also single-use.
  */
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -203,10 +198,9 @@ export async function subscribeEmail(input: SubscribeInput): Promise<SubscribeRe
 
   const code = `WELCOME-${randomSuffix()}`;
   // Checkout turns promo codes off whenever the cart has a sale price in it
-  // (api/checkout), and a site-wide sale puts every item on sale. A code
-  // that started its 30 days during the sale could lapse before it was ever
-  // usable, so the 30 days count from the sale's end instead. An open-ended
-  // sale (no end date) has nothing to count from and falls back to now.
+  // (api/checkout), and a site-wide sale puts every item on sale, so the
+  // success message tells them to use it once the sale ends. Welcome codes
+  // never expire — they are one use, whenever the customer gets to it.
   const { sitewideSale } = await getSiteSettings();
   const saleStatus = sitewideSaleStatus(sitewideSale);
   const saleEndsMs =
@@ -214,16 +208,12 @@ export async function subscribeEmail(input: SubscribeInput): Promise<SubscribeRe
       ? Date.parse(sitewideSale.endsAt)
       : NaN;
   const saleEndsAt = Number.isFinite(saleEndsMs) && saleEndsMs > Date.now() ? saleEndsMs : null;
-  const expiresAt =
-    Math.floor(Math.max(Date.now(), saleEndsAt ?? 0) / 1000) +
-    WELCOME_VALID_DAYS * 24 * 60 * 60;
 
   // max_redemptions 1 is what makes this genuinely one-time: Stripe refuses
   // the second redemption, so a code that gets screenshotted and posted
   // publicly is still only worth one order.
   const created = await createDiscountCode(code, WELCOME_PERCENT_OFF, {
     maxRedemptions: 1,
-    expiresAt,
   });
 
   if (!created.ok) {
@@ -252,7 +242,6 @@ export async function subscribeEmail(input: SubscribeInput): Promise<SubscribeRe
     ok: true,
     code,
     alreadySubscribed: false,
-    expiresAt: new Date(expiresAt * 1000).toISOString(),
     saleEndsAt: saleEndsAt === null ? null : new Date(saleEndsAt).toISOString(),
   };
 }

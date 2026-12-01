@@ -43,7 +43,7 @@ export default function FooterSignup({ percentOff }: { percentOff: number }) {
       }
       setCode(data.code);
       setRepeat(Boolean(data.alreadySubscribed));
-      setNote(welcomeCodeNote(data.expiresAt ?? null, data.saleEndsAt ?? null));
+      setNote(welcomeCodeNote(data.saleEndsAt ?? null));
       setStatus("done");
       // Signed up here counts too: don't pop the same offer at them later.
       rememberEmailSignup();

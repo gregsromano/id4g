@@ -84,7 +84,6 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     code: result.code,
     alreadySubscribed: result.alreadySubscribed,
-    expiresAt: result.expiresAt ?? null,
     saleEndsAt: result.saleEndsAt ?? null,
   });
 }

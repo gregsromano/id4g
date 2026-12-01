@@ -8,7 +8,7 @@ import {
   rememberEmailSignup,
   shouldHideEmailPopup,
 } from "@/lib/email-popup-memory";
-import { welcomeCodeNote } from "@/lib/welcome-code";
+import { WELCOME_CODE_TERMS, welcomeCodeNote } from "@/lib/welcome-code";
 
 /**
  * Homepage email capture: address in, one-time 15% code out.
@@ -83,7 +83,7 @@ export default function EmailPopup() {
 
       setCode(data.code);
       setRepeat(Boolean(data.alreadySubscribed));
-      setNote(welcomeCodeNote(data.expiresAt ?? null, data.saleEndsAt ?? null));
+      setNote(welcomeCodeNote(data.saleEndsAt ?? null));
       setStatus("done");
       rememberEmailSignup();
     } catch {
@@ -145,7 +145,7 @@ export default function EmailPopup() {
             </h2>
             <p className="mt-3 text-sm text-[var(--text-body)]">
               {repeat
-                ? "You already have a code — here it is again."
+                ? `You already have a code — here it is again. ${WELCOME_CODE_TERMS}`
                 : note}
             </p>
 
@@ -175,6 +175,9 @@ export default function EmailPopup() {
             <p className="mt-3 text-sm text-[var(--text-body)]">
               Sign up for early access on all future drops — and take 15% off your
               first order.
+            </p>
+            <p className="mt-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
+              15% off one order. Cannot be combined with any other offers or promotions.
             </p>
 
             {/* Field order follows the reference layout: phone first with its

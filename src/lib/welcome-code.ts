@@ -1,10 +1,12 @@
 /**
  * The line shown under a new welcome code (EmailPopup, FooterSignup).
  *
- * During a site-wide sale codes can't be used (checkout turns them off when
- * the cart has sale items), and the code's 30 days start when the sale ends
- * (see subscribeEmail), so it says that rather than "expires in 30 days".
+ * Welcome codes are one use and never expire. During a site-wide sale they
+ * can't be used (checkout turns codes off when the cart has sale items), so
+ * the note says to use it once the sale ends.
  */
+export const WELCOME_CODE_TERMS = "Cannot be combined with other offers or promotions.";
+
 function day(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
     timeZone: "America/Los_Angeles",
@@ -13,10 +15,9 @@ function day(iso: string): string {
   });
 }
 
-export function welcomeCodeNote(expiresAt: string | null, saleEndsAt: string | null): string {
-  if (expiresAt && saleEndsAt) {
-    return `Use it once the current sale ends on ${day(saleEndsAt)}. One use, good through ${day(expiresAt)}.`;
+export function welcomeCodeNote(saleEndsAt: string | null): string {
+  if (saleEndsAt) {
+    return `Use it once the current sale ends on ${day(saleEndsAt)}. One use. ${WELCOME_CODE_TERMS}`;
   }
-  if (expiresAt) return `Use this code at checkout. One use, good through ${day(expiresAt)}.`;
-  return "Use this code at checkout. One use, expires in 30 days.";
+  return `Use this code at checkout. One use. ${WELCOME_CODE_TERMS}`;
 }
