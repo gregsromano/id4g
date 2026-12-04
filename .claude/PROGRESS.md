@@ -13,6 +13,48 @@ is no staging gate.
 Two products live (`brok3n-tee`, `jesus-john-316`). Admin back office at `/admin`:
 orders/fulfillment, product catalog, lifestyle gallery, tracking import, profile.
 
+### Catch-up: 2026-10-08 to 2026-11-30 (92 commits, logged 2026-12-03)
+
+This log wasn't updated during these sessions. The summary below comes
+from the commit messages, not from re-testing each feature:
+
+- **Shop structure:** dedicated pages for hoodies, tees, hats (renamed
+  **Headwear**) and **1 of 1** originals. Sold one-of-ones stay visible
+  with a "Sold / Custom version available" strip and a flat **$150 custom
+  version**. The admin can hide menu items. Admin video thumbnails were
+  added.
+- **Sales and promos:** scheduled sale prices per product, an on/off
+  switch, optional sale shipping, a **site-wide percent-off sale**, SALE
+  tag colors, and a scheduled **announcement banner**. Promo codes don't
+  stack on sale prices.
+- **Drops:** drops and limited editions, with countdowns that can be
+  switched on or off for the homepage, banner and shop card.
+- **Emails:** branded **order confirmation**, an **owner alert for every
+  new order**, Stripe checkout reminder / abandoned-cart emails (with
+  product photos; the cart asks for an email), and the **welcome code
+  emailed to new subscribers**. Sender name: "I'm Down For The Gospel
+  Orders".
+- **Welcome codes:** single use, no expiry, don't combine with other
+  offers, one signup per email. The 30 days start when the site-wide sale
+  ends. The email popup now hides for that visit only when dismissed, and
+  for good after a signup (popup or footer). **This replaces the 7-day
+  rule described in the 2026-10-07 section below.** The email signup is in
+  the footer of every page.
+- **SEO and feeds:** Google Merchant Center feed at `/feed.xml` (items per
+  size, color, category), GA4 e-commerce, breadcrumbs, related products,
+  category intros, product photos in the sitemap, a human-readable site map
+  page, and **Bible verse pages** linked to the products that carry each
+  verse. Checkout URL added for the Facebook / Instagram shop.
+- **Policies:** all sales final (size exchanges on regular items), plus a
+  Shipping & Returns page. Verified-buyer reviews were added.
+- **Admin:** edit price and shipping inline, permanently delete a product,
+  and see sale status in the products table.
+- **Look:** a quieter, higher-end design (no sale tags on cards, Shop by
+  Collection tiles, editorial lookbook), a compact header, and a phone
+  add-to-cart bar.
+- **Fix (2026-11-30):** a missing drop-countdown column no longer resets
+  every setting (popup, banner, sale) to defaults.
+
 ### Done this session (2026-10-07)
 
 **Dismissing the popup no longer hides it forever.** Closing it and signing
@@ -344,9 +386,7 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
   STOP works, so a provider plus a working STOP/HELP handler must both exist
   before the first marketing text is ever sent — that promise is live the moment
   the popup is switched on.
-- **No welcome EMAIL either.** The 15% code is shown on screen only; a visitor
-  who closes the tab without copying it has to re-submit the same address to see
-  it again (which works — the code is stable per email).
+- ~~No welcome EMAIL either.~~ **Done 2026-11-30:** new subscribers are emailed their code.
 - **`/api/admin/export` returns 500, not 401, when unauthenticated.** `requireAdmin()`
   throws, nothing catches it. No data is returned, so the security property holds; this
   is cosmetic and pre-existing.
@@ -359,8 +399,10 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
 - Tax: only California is registered; every other state gets $0. Historical `amount_tax`
   is null (unknown, deliberately not 0).
 - Rate limiting is per-instance; shipping weight is an estimate (`UNIT_WEIGHT_OZ = 6`);
-  `getSupabase()` in `src/lib/supabase.ts` is dead code; no batch packing-slip view.
-- Supabase still free tier; no branded confirmation email; live Stripe branding empty.
+  no batch packing-slip view. (`getSupabase()` is no longer dead code: the admin upload
+  tiles use it, as checked 2026-12-03.)
+- Supabase still free tier; live Stripe branding empty. (Branded confirmation email done
+  2026-11-27.)
 
 ## Next step(s)
 
@@ -374,7 +416,12 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
    it just needs handing over (or refunding, if it was a favour).
 
 3. Optional: delete `origin/products-dashboard`; batch slip view; rotate
-   `SUPABASE_SERVICE_ROLE_KEY`; delete dead `getSupabase()`.
+   `SUPABASE_SERVICE_ROLE_KEY`.
+
+4. **Still true as of 2026-12-03 (checked in code):** no SMS provider and no STOP
+   handler (see known gaps). `origin/products-dashboard` still exists. Items 1-2
+   above can't be checked from code: ask Greg whether `50OFF` / `ID4G` are still active
+   and whether Jeff's pickup was handed over.
 
 **Active plan:** none in progress. `~/.claude/plans/i-want-to-build-keen-lollipop.md` is
 the fulfillment-dashboard design record — fully implemented, and it predates the
