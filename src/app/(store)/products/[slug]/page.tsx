@@ -10,6 +10,7 @@ import {
   saleStatus,
   shippingWithSale,
 } from "@/lib/product";
+import { COLORS_BY_SLUG } from "@/lib/product-colors";
 import { getSiteSettings } from "@/lib/settings";
 import { listApprovedReviews, reviewSummary } from "@/lib/reviews";
 import { getProductBySlug, listActiveProducts } from "@/lib/products";
@@ -171,10 +172,36 @@ export default async function ProductDetailPage({
   const shippingCents = product.sold
     ? product.shippingCents
     : shippingWithSale(product.shippingCents, product);
+  // When the live price stops applying: the earliest end among the sales in
+  // effect now. Google and AI shopping answers use it to avoid quoting a sale
+  // price after it has ended. A sold one-of-one sells only its custom
+  // version, which the product's own sale doesn't touch.
+  const saleEnds = [
+    !product.sold && saleStatus(product) === "live" ? product.saleEndsAt : null,
+    livePercentOff(sitewideSale) !== null ? (sitewideSale?.endsAt ?? null) : null,
+  ].filter((end): end is string => Boolean(end));
+  // The last DAY the price applies, in the store's time zone. Sales end at an
+  // instant (e.g. midnight Pacific going into Jan 1), and the UTC date of that
+  // instant would wrongly say the sale runs through Jan 1. So: one millisecond
+  // before the end, as a Pacific calendar date.
+  const priceValidUntil =
+    saleEnds.length > 0
+      ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(
+          new Date(Math.min(...saleEnds.map((end) => Date.parse(end))) - 1),
+        )
+      : null;
+  const color = COLORS_BY_SLUG[product.slug];
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
+    url: absoluteUrl(`/products/${product.slug}`),
+    // The slug is the product's stable id here: hand-made pieces have no
+    // barcode or manufacturer part number.
+    sku: product.slug,
+    ...(product.category ? { category: product.category } : {}),
+    ...(color ? { color } : {}),
     description:
       toMetaDescription(product.description, 500) ?? `${product.name} by Greg Romano`,
     // Absolute: some product images are site-relative paths ("/shirt-back.png")
@@ -188,6 +215,7 @@ export default async function ProductDetailPage({
       priceCurrency: product.currency.toUpperCase(),
       // Schema.org wants a decimal string, not cents.
       price: (currentPriceCents(product, sitewideSale) / 100).toFixed(2),
+      ...(priceValidUntil ? { priceValidUntil } : {}),
       availability:
         product.status === "active" && !upcoming
           ? "https://schema.org/InStock"

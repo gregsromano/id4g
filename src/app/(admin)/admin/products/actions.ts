@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { requireAdmin } from "@/lib/admin-dal";
 import { setDropCountdown, type DropCountdownSpot } from "@/lib/settings";
 import { parseCardFit } from "@/lib/card-fit";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { pingIndexNow } from "@/lib/indexnow";
 import { cartesianCombinations, parseOptionsText, PRODUCT_CATEGORIES } from "@/lib/product-options";
 import {
   appendProductImages,
@@ -158,7 +160,13 @@ function revalidateProduct(id?: string, slug?: string) {
   revalidatePath("/admin/products");
   if (id) revalidatePath(`/admin/products/${id}`);
   revalidatePath("/");
-  if (slug) revalidatePath(`/products/${slug}`);
+  if (slug) {
+    revalidatePath(`/products/${slug}`);
+    // Tell Bing the product page changed (and the AI summary that lists it).
+    // after(), so the save isn't slowed down; it still runs to completion on
+    // Vercel instead of being frozen once the response is sent.
+    after(() => pingIndexNow([`/products/${slug}`, "/llms.txt"]));
+  }
 }
 
 export type CreateProductResult = {

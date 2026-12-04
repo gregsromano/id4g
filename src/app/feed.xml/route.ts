@@ -6,6 +6,7 @@ import {
   priceWithSale,
   shippingWithSale,
 } from "@/lib/product";
+import { COLORS_BY_SLUG } from "@/lib/product-colors";
 import { CUSTOM_VERSION_PRICE_CENTS } from "@/lib/product-options";
 import { listActiveProducts, listVariantsForProducts } from "@/lib/products";
 import { absoluteUrl, SITE_NAME, toMetaDescription } from "@/lib/seo";
@@ -33,27 +34,6 @@ const TAXONOMY_CLOTHING = 1604; // Apparel & Accessories > Clothing
 /** Business days to make a custom version of a one-of-one before it ships. */
 const CUSTOM_MIN_HANDLING_DAYS = 10;
 const CUSTOM_MAX_HANDLING_DAYS = 20;
-
-/**
- * Each product's main color, which Google expects on clothing listings. Read
- * from the product photos on Nov 28, 2026; there's no color field in the
- * admin yet, so a NEW product needs a line here or it's listed without one.
- */
-const COLORS_BY_SLUG: Record<string, string> = {
-  "brok3n-tee": "Black",
-  "broken-hoodie": "Black",
-  "broken-hand-made-hoodie-graffiti-style": "Black",
-  "jesus-john-316": "Black",
-  "jesus-got-my-back-hoodie": "Black",
-  "jesus-got-my-back-bling-crown-tee": "Black",
-  "saved-hand-made-hoodie": "Black",
-  "saved-forgiven-blessed-hoodie": "Black",
-  "cross-beanie": "Black",
-  "cross-crown-snapback-hat": "Black",
-  "blessed-tee": "Pink",
-  "custom-made-light-and-dark-hoodie": "Cream/Black",
-  "id4g-mystery-bag": "Assorted",
-};
 
 function xml(text: string): string {
   return text
