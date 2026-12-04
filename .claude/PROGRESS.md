@@ -406,11 +406,9 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
 
 ## Next step(s)
 
-1. **`50OFF` is still live, 50% off, uncapped and unexpiring** (1 redemption,
-   Jeff's). Stripe will not accept a cap or expiry on an existing code —
-   confirmed against the live API — so deactivating is the ONLY lever on it.
-   Awaiting Greg's call. `ID4G` (20% off, 0 redemptions) is the same shape.
-   New codes can now be bounded properly at creation.
+1. **Done 2026-12-03:** `50OFF` and `ID4G` are both inactive in live Stripe (checked
+   via the API). Greg doesn't need them. No other code is active except one
+   unredeemed per-signup `WELCOME-` code.
 
 2. **Jeff's order is unfulfilled.** Local pickup, so no label and no postage —
    it just needs handing over (or refunding, if it was a favour).
@@ -419,9 +417,8 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
    `SUPABASE_SERVICE_ROLE_KEY`.
 
 4. **Still true as of 2026-12-03 (checked in code):** no SMS provider and no STOP
-   handler (see known gaps). `origin/products-dashboard` still exists. Items 1-2
-   above can't be checked from code: ask Greg whether `50OFF` / `ID4G` are still active
-   and whether Jeff's pickup was handed over.
+   handler (see known gaps). `origin/products-dashboard` still exists. Item 2
+   can't be checked from code: ask Greg whether Jeff's pickup was handed over.
 
 5. **Open to-dos from the other Mac (as of 2026-11-29, merged from its memory inbox
    2026-12-03; verify live before acting):**
@@ -626,3 +623,4 @@ multi-product catalog, so its single-product assumptions no longer describe the 
   confirmation page. Stripe Tax coded but dashboard registration + a live sandbox
   order test remained.
 - 2026-12-03: Folded the other Mac's open to-dos (drop, size guide, Stripe payment methods, Meta portfolio, Jan 1 banner) into Next steps item 5.
+- 2026-12-03: Confirmed `50OFF` / `ID4G` inactive in live Stripe; Greg doesn't need them.
