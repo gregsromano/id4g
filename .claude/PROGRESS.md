@@ -423,6 +423,22 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
    above can't be checked from code: ask Greg whether `50OFF` / `ID4G` are still active
    and whether Jeff's pickup was handed over.
 
+5. **Open to-dos from the other Mac (as of 2026-11-29, merged from its memory inbox
+   2026-12-03; verify live before acting):**
+   - New drop to launch: product editor → "Drop & limited edition" (launch date, edition
+     size); countdown spots toggle in Admin → Products → Drop countdowns.
+   - Size guide / product details: waiting on Greg for fabric, fit, measurements per
+     size, and care.
+   - Stripe: Greg to turn on Google Pay, Link, Cash App Pay, Klarna, Afterpay
+     (Settings → Payment methods). Apple Pay already on.
+   - Meta/Instagram: @id4gospel is stuck in the "GSR Productions" business portfolio;
+     Meta support contacted. Once moved: add to the "Greg Romano" portfolio, link to the
+     Id4gospel Page (1263876263466792), add to the Id4gospel commerce account
+     (1187588190262803). Catalog, feed and checkout URL already done.
+   - **Jan 1, 2027:** holiday sale and banner end automatically. Offer Greg a new banner
+     message. The old orange settings were #ff9900 / "25% OFF SITE WIDE SALE WITH FREE
+     SHIPPING."
+
 **Active plan:** none in progress. `~/.claude/plans/i-want-to-build-keen-lollipop.md` is
 the fulfillment-dashboard design record — fully implemented, and it predates the
 multi-product catalog, so its single-product assumptions no longer describe the app.
@@ -609,3 +625,4 @@ multi-product catalog, so its single-product assumptions no longer describe the 
   set up Supabase CLI + separate project, wired Stripe webhook + receipts, polished
   confirmation page. Stripe Tax coded but dashboard registration + a live sandbox
   order test remained.
+- 2026-12-03: Folded the other Mac's open to-dos (drop, size guide, Stripe payment methods, Meta portfolio, Jan 1 banner) into Next steps item 5.
