@@ -625,3 +625,4 @@ multi-product catalog, so its single-product assumptions no longer describe the 
 - 2026-12-03: Folded the other Mac's open to-dos (drop, size guide, Stripe payment methods, Meta portfolio, Jan 1 banner) into Next steps item 5.
 - 2026-12-03: Confirmed `50OFF` / `ID4G` inactive in live Stripe; Greg doesn't need them.
 - 2026-12-03: Jeff's pickup handed over; order left as `paid` at Greg's request.
+- 2026-12-07: Repo folder moved to `~/claude code/workflows/sales/id4g` (vault Information Hierarchy). Vault `outputs/path-to-25k-per-line.md` has a pricing/growth plan for ID4G (one-of-ones back to full price after Dec 31, print partner for core line, church bulk orders). No code changes.
