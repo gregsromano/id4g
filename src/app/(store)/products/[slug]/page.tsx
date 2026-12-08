@@ -192,6 +192,19 @@ export default async function ProductDetailPage({
       : null;
   const color = COLORS_BY_SLUG[product.slug];
 
+  // Product facts set in the admin ("Product facts"). Only the filled-in ones
+  // show, both in the Details list and in the schema below.
+  const details = [
+    { label: "Material", value: product.material },
+    { label: "Fit", value: product.fit },
+    { label: "Care", value: product.care },
+    { label: "Made", value: product.madeIn },
+  ].filter((d): d is { label: string; value: string } => Boolean(d.value?.trim()));
+  // Material has its own schema.org property; the rest go in
+  // additionalProperty, which Google and AI shopping answers read as
+  // name/value facts.
+  const extraFacts = details.filter((d) => d.label !== "Material");
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -202,6 +215,16 @@ export default async function ProductDetailPage({
     sku: product.slug,
     ...(product.category ? { category: product.category } : {}),
     ...(color ? { color } : {}),
+    ...(product.material?.trim() ? { material: product.material.trim() } : {}),
+    ...(extraFacts.length > 0
+      ? {
+          additionalProperty: extraFacts.map((d) => ({
+            "@type": "PropertyValue",
+            name: d.label,
+            value: d.value.trim(),
+          })),
+        }
+      : {}),
     description:
       toMetaDescription(product.description, 500) ?? `${product.name} by Greg Romano`,
     // Absolute: some product images are site-relative paths ("/shirt-back.png")
@@ -337,6 +360,21 @@ export default async function ProductDetailPage({
                 html={product.description}
                 className="mt-10 border-t border-[var(--border)] pt-8 text-base text-[var(--text-body)] sm:text-lg"
               />
+            )}
+            {details.length > 0 && (
+              <div className="mt-8 border-t border-[var(--border)] pt-6">
+                <h2 className="text-xs uppercase tracking-widest text-[var(--text-muted)]">
+                  Details
+                </h2>
+                <dl className="mt-3 space-y-2 text-sm text-[var(--text-body)]">
+                  {details.map((d) => (
+                    <div key={d.label} className="flex gap-3">
+                      <dt className="w-20 shrink-0 text-[var(--text-muted)]">{d.label}</dt>
+                      <dd>{d.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             )}
             {verse && (
               <Link

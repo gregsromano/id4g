@@ -24,6 +24,14 @@ import {
 
 export const dynamic = "force-dynamic";
 
+/** The "Product facts" inputs; `name` is the form field saveProductDetails reads. */
+const DETAIL_FIELDS = [
+  { name: "material", key: "material", label: "Material", placeholder: "e.g. 100% cotton, heavyweight" },
+  { name: "fit", key: "fit", label: "Fit", placeholder: "e.g. Runs true to size; relaxed fit" },
+  { name: "care", key: "care", label: "Care", placeholder: "e.g. Wash cold inside out, hang dry" },
+  { name: "made_in", key: "madeIn", label: "Made", placeholder: "e.g. Hand-finished in Los Angeles, CA" },
+] as const;
+
 export default async function AdminProductEditPage({
   params,
 }: {
@@ -214,6 +222,38 @@ export default async function AdminProductEditPage({
               editionSize={product.editionSize}
               waitlistCount={waiting}
             />
+          </div>
+        </section>
+
+        {/* Product facts — inside the same form, saved by the top Save
+            button. Each is optional; a blank one is left off the product
+            page. */}
+        <section className="mt-6 border border-[var(--border)] p-6">
+          <span className="section-label">Product facts</span>
+          <p className="mt-2 max-w-prose text-sm text-[var(--text-muted)]">
+            Shown as a short &ldquo;Details&rdquo; list on the product page. These are the
+            facts shoppers, Google and AI assistants like ChatGPT look for. Leave any
+            blank to hide that line.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {DETAIL_FIELDS.map((field) => (
+              <div key={field.name}>
+                <label
+                  htmlFor={`detail-${field.name}`}
+                  className="mb-1 block text-xs uppercase tracking-widest text-[var(--text-muted)]"
+                >
+                  {field.label}
+                </label>
+                <input
+                  id={`detail-${field.name}`}
+                  name={field.name}
+                  defaultValue={product[field.key] ?? ""}
+                  placeholder={field.placeholder}
+                  maxLength={200}
+                  className="w-full border border-[var(--border)] bg-[var(--bg-section-alt)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                />
+              </div>
+            ))}
           </div>
         </section>
 

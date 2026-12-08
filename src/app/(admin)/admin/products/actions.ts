@@ -56,6 +56,8 @@ const MAX_IMAGE_ALT_LENGTH = 200;
 // live counter with the recommended length instead.
 const MAX_META_TITLE_LENGTH = 200;
 const MAX_META_DESCRIPTION_LENGTH = 400;
+/** Material / fit / care / made-in: one line each on the product page. */
+const MAX_DETAIL_LENGTH = 200;
 // Per-file size ceilings (8MB image / 50MB video) live in AddImageTile, not
 // here: the file never reaches this server any more — it goes browser ->
 // Supabase with a signed token — so the only checks that can actually stop an
@@ -273,7 +275,18 @@ export async function saveProductDetails(formData: FormData): Promise<void> {
   if (launchAt === "invalid") throw new Error("Invalid launch date");
   const editionSize = parseOptionalInt(formData.get("edition_size"));
 
+  // Product facts (DetailsFields). Blank stays NULL, so the line is left off
+  // the product page instead of showing an empty "Material:".
+  const material = optionalText(formData.get("material"), MAX_DETAIL_LENGTH);
+  const fit = optionalText(formData.get("fit"), MAX_DETAIL_LENGTH);
+  const care = optionalText(formData.get("care"), MAX_DETAIL_LENGTH);
+  const madeIn = optionalText(formData.get("made_in"), MAX_DETAIL_LENGTH);
+
   await updateProduct(id, {
+    material,
+    fit,
+    care,
+    madeIn,
     name,
     slug,
     description,

@@ -45,7 +45,18 @@ export async function GET() {
         : price;
       const summary = toMetaDescription(product.description, 240);
       const category = product.category ? ` [${product.category}]` : "";
-      return `- [${product.name}](${absoluteUrl(`/products/${product.slug}`)})${category}: ${status}.${summary ? ` ${summary}` : ""}`;
+      // Product facts from the admin, when filled in (same as the page's
+      // Details list).
+      const facts = [
+        ["Material", product.material],
+        ["Fit", product.fit],
+        ["Care", product.care],
+        ["Made", product.madeIn],
+      ]
+        .filter(([, value]) => value?.trim())
+        .map(([label, value]) => `${label}: ${value!.trim()}`)
+        .join(". ");
+      return `- [${product.name}](${absoluteUrl(`/products/${product.slug}`)})${category}: ${status}.${summary ? ` ${summary}` : ""}${facts ? ` ${facts}.` : ""}`;
     });
 
   const verseLines = VERSES.map(

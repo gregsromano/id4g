@@ -77,6 +77,14 @@ export type Product = {
   launchAt: string | null;
   /** "Limited edition of N" label. A label only: stock isn't counted. */
   editionSize: number | null;
+  /**
+   * Optional facts for the product page's Details list and its Product
+   * schema (material, fit, care, where it's made). Null = leave the line out.
+   */
+  material: string | null;
+  fit: string | null;
+  care: string | null;
+  madeIn: string | null;
   options: ProductOption[];
   images: ProductImage[];
   /** Manual storefront display order — lower shows first. */
@@ -123,6 +131,10 @@ const PRODUCT_COLUMNS = [
   "sale_enabled",
   "launch_at",
   "edition_size",
+  "material",
+  "fit",
+  "care",
+  "made_in",
   "options",
   "images",
   "position",
@@ -162,6 +174,10 @@ type ProductRow = {
   sale_enabled: boolean | null;
   launch_at: string | null;
   edition_size: number | null;
+  material: string | null;
+  fit: string | null;
+  care: string | null;
+  made_in: string | null;
   options: unknown;
   images: unknown;
   position: number;
@@ -202,6 +218,10 @@ function toProduct(row: ProductRow): Product {
     saleEnabled: row.sale_enabled ?? true,
     launchAt: row.launch_at,
     editionSize: row.edition_size,
+    material: row.material,
+    fit: row.fit,
+    care: row.care,
+    madeIn: row.made_in,
     options: Array.isArray(row.options) ? (row.options as ProductOption[]) : [],
     images: Array.isArray(row.images) ? (row.images as ProductImage[]) : [],
     position: row.position,
@@ -512,6 +532,10 @@ export type ProductPatch = Partial<{
   saleShippingCents: number | null;
   launchAt: string | null;
   editionSize: number | null;
+  material: string | null;
+  fit: string | null;
+  care: string | null;
+  madeIn: string | null;
   options: ProductOption[];
 }>;
 
@@ -536,6 +560,10 @@ export async function updateProduct(id: string, patch: ProductPatch): Promise<vo
   if (patch.saleShippingCents !== undefined) row.sale_shipping_cents = patch.saleShippingCents;
   if (patch.launchAt !== undefined) row.launch_at = patch.launchAt;
   if (patch.editionSize !== undefined) row.edition_size = patch.editionSize;
+  if (patch.material !== undefined) row.material = patch.material;
+  if (patch.fit !== undefined) row.fit = patch.fit;
+  if (patch.care !== undefined) row.care = patch.care;
+  if (patch.madeIn !== undefined) row.made_in = patch.madeIn;
   if (patch.options !== undefined) row.options = patch.options;
 
   const { error } = await getSupabaseAdmin().from("products").update(row).eq("id", id);
