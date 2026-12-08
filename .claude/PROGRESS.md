@@ -609,3 +609,4 @@ multi-product catalog, so its single-product assumptions no longer describe the 
   set up Supabase CLI + separate project, wired Stripe webhook + receipts, polished
   confirmation page. Stripe Tax coded but dashboard registration + a live sandbox
   order test remained.
+- 2026-12-08: id4g unfinished "product Details fields" work (material, fit, care, made in; AEO phase 2, from 2026-12-03) was committed as a WIP backup on branch `aeo-phase-2` and pushed to GitHub at Greg's request. Not verified, migration `20261203000001_product_details.sql` not known to be applied, not merged to main, not live. Next: ask Greg whether to finish it.
