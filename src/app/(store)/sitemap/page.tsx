@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { hasArticles } from "@/lib/articles";
 import { siteMapSections } from "@/lib/nav-links";
 import { listActiveProducts } from "@/lib/products";
 import { getSiteSettings } from "@/lib/settings";
@@ -31,6 +32,7 @@ export default async function SiteMapPage() {
   }
   // Never throws — falls back to the full menu.
   const { hiddenNavItems } = await getSiteSettings();
+  const hasBlog = await hasArticles();
 
   return (
     <main className="flex-1 bg-[var(--bg-primary)]">
@@ -41,7 +43,7 @@ export default async function SiteMapPage() {
         </h1>
 
         <div className="mt-10 space-y-10">
-          {siteMapSections(hiddenNavItems).map((section) => (
+          {siteMapSections(hiddenNavItems, hasBlog).map((section) => (
             <Section key={section.heading} title={section.heading}>
               {section.links.map((link) => (
                 <li key={link.label}>

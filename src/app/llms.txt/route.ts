@@ -1,3 +1,4 @@
+import { listArticles } from "@/lib/articles";
 import { isUpcoming } from "@/lib/drops";
 import { compareAtPriceCents, currentPriceCents, formatPrice } from "@/lib/product";
 import { listActiveProducts } from "@/lib/products";
@@ -48,6 +49,17 @@ export async function GET() {
       return `- [${product.name}](${absoluteUrl(`/products/${product.slug}`)})${category}: ${status}.${summary ? ` ${summary}` : ""}`;
     });
 
+  // A failed read leaves the section out rather than failing the whole file.
+  const articles = await listArticles().catch(() => []);
+  const blogSection = articles.length
+    ? `## Blog\n\n${articles
+        .map(
+          (article) =>
+            `- [${article.title}](${absoluteUrl(`/blog/${article.slug}`)})${article.description ? `: ${article.description}` : ""}`,
+        )
+        .join("\n")}\n\n`
+    : "";
+
   const verseLines = VERSES.map(
     (verse) => `- [${verse.reference}](${absoluteUrl(`/verses/${verse.slug}`)})`,
   );
@@ -90,7 +102,7 @@ ${productLines.join("\n")}
 
 ${verseLines.join("\n")}
 
-## More
+${blogSection}## More
 
 - [About Greg Romano](${absoluteUrl("/about")})
 - [Contact](${absoluteUrl("/contact")})

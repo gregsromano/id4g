@@ -72,10 +72,11 @@ export function visibleNavLinks(hiddenIds: string[]): NavLinkItem[] {
  * out of NAV_LINKS (it doesn't belong beside Shop and Contact in the header)
  * but a site map should still list every reachable page. Items hidden in
  * /admin/menu drop out here too, and an emptied section drops out entirely.
+ * `hasBlog` adds the Blog link (see hasArticles in lib/articles.ts).
  */
 export type SiteMapSection = { heading: string; links: NavLinkItem[] };
 
-export function siteMapSections(hiddenIds: string[]): SiteMapSection[] {
+export function siteMapSections(hiddenIds: string[], hasBlog = false): SiteMapSection[] {
   const links = visibleNavLinks(hiddenIds);
   const byId = (ids: string[]) => links.filter((link) => ids.includes(link.id));
 
@@ -86,6 +87,8 @@ export function siteMapSections(hiddenIds: string[]): SiteMapSection[] {
         ...byId(["home", "shop", "one-of-one"]),
         { id: "verses", label: "The Verses", href: "/verses" },
         { id: "lookbook", label: "Lookbook", href: "/lookbook" },
+        // Only once there is an article: an empty blog isn't worth a link.
+        ...(hasBlog ? [{ id: "blog", label: "Blog", href: "/blog" }] : []),
       ],
     },
     { heading: "Company", links: byId(["about", "contact", "custom-orders"]) },

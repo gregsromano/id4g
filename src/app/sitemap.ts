@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { listArticles } from "@/lib/articles";
 import { isVideoUrl } from "@/lib/media";
 import { listActiveProducts } from "@/lib/products";
 import { absoluteUrl, SITE_URL } from "@/lib/seo";
@@ -78,5 +79,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("[sitemap] failed to list products", error);
   }
 
-  return [...staticEntries, ...productEntries];
+  // Blog articles, plus the index once there is at least one. Same rule as
+  // the products: a failed read drops these entries, never the sitemap.
+  let blogEntries: MetadataRoute.Sitemap = [];
+  try {
+    const articles = await listArticles();
+    if (articles.length > 0) {
+      blogEntries = [
+        {
+          url: new URL("/blog", SITE_URL).toString(),
+          lastModified: new Date(articles[0].publishedAt),
+          changeFrequency: "weekly" as const,
+          priority: 0.6,
+        },
+        ...articles.map((article) => ({
+          url: new URL(`/blog/${article.slug}`, SITE_URL).toString(),
+          lastModified: new Date(article.updatedAt),
+          changeFrequency: "monthly" as const,
+          priority: 0.6,
+        })),
+      ];
+    }
+  } catch (error) {
+    console.error("[sitemap] failed to list articles", error);
+  }
+
+  return [...staticEntries, ...productEntries, ...blogEntries];
 }

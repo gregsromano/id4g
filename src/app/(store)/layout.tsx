@@ -8,6 +8,7 @@ import SiteHeader from "@/components/SiteHeader";
 import { siteMapSections, visibleNavLinks } from "@/lib/nav-links";
 import { getSiteSettings, liveBanner } from "@/lib/settings";
 import { getNextDrop } from "@/lib/products";
+import { hasArticles } from "@/lib/articles";
 import { CardCountdownProvider } from "@/components/Countdown";
 import { WELCOME_PERCENT_OFF } from "@/lib/subscribers";
 
@@ -92,7 +93,7 @@ export default async function StoreLayout({
         {/* The footer sign-up shares the popup's on/off switch: /api/subscribe
             refuses requests while it is off, so the form would only fail. */}
         <SiteFooter
-          sections={siteMapSections(hiddenNavItems)}
+          sections={siteMapSections(hiddenNavItems, await hasArticles())}
           signupPercentOff={emailPopupEnabled ? WELCOME_PERCENT_OFF : null}
         />
         <CartDrawer />
