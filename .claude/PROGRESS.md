@@ -13,6 +13,41 @@ is no staging gate.
 Two products live (`brok3n-tee`, `jesus-john-316`). Admin back office at `/admin`:
 orders/fulfillment, product catalog, lifestyle gallery, tracking import, profile.
 
+### Blog, sharing and social icons (2026-12-08, all live)
+
+- **Blog** at `/blog` and `/blog/<slug>`. Articles live in the `articles` table
+  (migration `20261208000001_articles.sql`) as Markdown, rendered to React elements by
+  `src/components/Markdown.tsx` (never as raw HTML). Three articles are published:
+  `what-does-psalm-34-18-mean`, `handmade-christian-streetwear`,
+  `how-to-wear-your-faith-without-being-cheesy`.
+- **There is no blog editor in the admin.** Articles are written and published from
+  Greg's Social Hub Mac app (vault `workflows/marketing/social-hub`), through
+  **`/api/blog`**: GET tests the key, POST creates or replaces by slug, DELETE takes
+  down. All need `Authorization: Bearer BLOG_PUBLISH_KEY`. The key is in `.env.local`
+  and in Vercel production. Unset or under 32 characters means nothing can publish. An
+  article containing `[ADD:` is refused. CORS is open because the Mac app has no web
+  origin and the key is a header, not a cookie.
+- **Blog link** is in the top menu after About Greg Romano and in the footer (Company).
+  Both hide while the blog is empty, and `/admin/menu` has a switch for it. Articles are
+  in sitemap.xml and llms.txt.
+- **Share row** under each article and each product description
+  (`src/components/ShareButtons.tsx`): Copy link, Facebook, X, Pinterest (products),
+  Email, and "Send…" (the phone's share sheet) where the browser has one. Logs a GA
+  `share` event. Instagram offers no web share link, so there is no Instagram button.
+- **Social icons** in the footer: Instagram, TikTok and YouTube, all @id4gospel
+  (`SOCIAL_LINKS` in `src/lib/nav-links.ts`). YouTube is also in the home page's
+  Organization `sameAs` and in llms.txt.
+- **How it was checked:** a test article was published, updated and deleted through the
+  local site before deploying; menu, share row and icons were checked in a browser at
+  desktop and phone width; every deploy was checked on www.id4g.com. **Not checked:** the
+  "Send…" button on a real phone, and Update on site / Take down from Social Hub against
+  the live site.
+- **Migration history:** `supabase db push` also recorded `20261129000001_reviews` and
+  `20261130000001_drops_and_editions`, which were already live but missing from the
+  history. Local, remote and the folder now agree.
+- Branch `blog` is merged into main and can be deleted. Branch `aeo-phase-2` (product
+  Details fields, WIP) is untouched and still unmerged.
+
 ### Catch-up: 2026-10-08 to 2026-11-30 (92 commits, logged 2026-12-03)
 
 This log wasn't updated during these sessions. The summary below comes
@@ -406,6 +441,8 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
 
 ## Next step(s)
 
+- **Blog (new, 2026-12-08):** nothing owed. Ask Greg to try the "Send…" share button on his phone. If he wants rankings for the articles, the next build is Google Search Console in Social Hub (see the vault log).
+
 1. **Done 2026-12-03:** `50OFF` and `ID4G` are both inactive in live Stripe (checked
    via the API). Greg doesn't need them. No other code is active except one
    unredeemed per-signup `WELCOME-` code.
@@ -626,7 +663,4 @@ multi-product catalog, so its single-product assumptions no longer describe the 
 - 2026-12-03: Confirmed `50OFF` / `ID4G` inactive in live Stripe; Greg doesn't need them.
 - 2026-12-03: Jeff's pickup handed over; order left as `paid` at Greg's request.
 - 2026-12-07: Repo folder moved to `~/claude code/workflows/sales/id4g` (vault Information Hierarchy). Vault `outputs/path-to-25k-per-line.md` has a pricing/growth plan for ID4G (one-of-ones back to full price after Dec 31, print partner for core line, church bulk orders). No code changes.
-- 2026-12-08: **Blog built on branch `blog`, not live.** `/blog` and `/blog/<slug>` pages, `articles` table (migration `20261208000001_articles.sql`), and `/api/blog` (GET test, POST publish, DELETE take down; `Authorization: Bearer BLOG_PUBLISH_KEY`), the door Social Hub 1.6's Publish button uses. Blog link shows in the footer, site map, sitemap.xml and llms.txt only once an article exists. Tested locally: key checks, validation, CORS, and article rendering. **Not done:** `supabase db push` was blocked by Claude's auto-mode classifier, so the table does not exist; do not merge `blog` to main until it does (`/blog` returns 500 without it). `db push` will also re-run `20261129000001_reviews` and `20261130000001_drops_and_editions`, which are live already but missing from the migration history; both are all "if not exists". `BLOG_PUBLISH_KEY` is in `.env.local` and must also be set on Vercel (production). Never tested: a real publish, the article page with real data.
-- 2026-12-08 (later): **Blog is live.** At Greg's request Claude ran `supabase db push` (articles table created; the reviews and drops migrations are now recorded too) and `vercel env add BLOG_PUBLISH_KEY production`, then merged `blog` to main. Before deploying, a test article was published, updated and deleted through the local site (article page, index, footer link, sitemap.xml, llms.txt all correct in a browser). Checked on www.id4g.com: `/api/blog` refuses no key (401) and accepts the real key, `/blog` is 200 and noindex while empty, store pages 200. **Not done:** no real article has been published on the live site; Greg still has to install Social Hub 1.6 and paste the key (in `.env.local`).
-- 2026-12-08 (evening): Greg published three articles from Social Hub (first one cost $0.37 to write). At his request: **Blog is in the top menu** after About Greg Romano (hidden while the blog is empty; has its own switch in /admin/menu, which also controls the footer link, now under Company), and a **Share row** (Copy link, Facebook, X, Pinterest on products, Email, plus the phone share sheet where the browser has one) sits under each article and each product description (`src/components/ShareButtons.tsx`, GA `share` event). Checked locally in a browser at desktop and phone width. Not checked: the phone share-sheet button on a real phone.
-- 2026-12-08 (night): **Social icons in the footer** (Instagram and TikTok, @id4gospel, under the logo; `SOCIAL_LINKS` in `lib/nav-links.ts`, `components/SocialLinks.tsx`), after Greg noticed the site had none. Checked locally at desktop and phone width. Greg then gave the YouTube channel (https://www.youtube.com/@id4gospel): added as a third footer icon, to the Organization `sameAs` on the home page and to llms.txt.
+- 2026-12-08: Blog built and deployed (pages, `articles` table, `/api/blog` publish door for Social Hub); Greg published three articles. Then Blog in the top menu, a share row on articles and products, and Instagram/TikTok/YouTube icons in the footer. All live and checked.
