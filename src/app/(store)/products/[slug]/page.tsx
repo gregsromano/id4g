@@ -11,6 +11,7 @@ import {
   shippingWithSale,
 } from "@/lib/product";
 import { COLORS_BY_SLUG } from "@/lib/product-colors";
+import { isVideoUrl } from "@/lib/media";
 import { getSiteSettings } from "@/lib/settings";
 import { listApprovedReviews, reviewSummary } from "@/lib/reviews";
 import { getProductBySlug, listActiveProducts } from "@/lib/products";
@@ -23,6 +24,7 @@ import DescriptionText from "@/components/DescriptionText";
 import ProductGallery from "@/components/ProductGallery";
 import ProductPurchasePanel from "@/components/ProductPurchasePanel";
 import ProductQuickView from "@/components/ProductQuickView";
+import ShareButtons from "@/components/ShareButtons";
 
 export const dynamic = "force-dynamic";
 
@@ -161,6 +163,9 @@ export default async function ProductDetailPage({
       posterUrl: image.posterUrl,
       cardFit: image.cardFit,
     }));
+
+  // Pinterest pins a picture, so it gets the first photo that isn't a video.
+  const shareImage = images.find((image) => !isVideoUrl(image.url))?.url;
 
   // Product schema: this is what lets a search result show the price and
   // whether it is in stock, rather than just a blue link. Built from the same
@@ -346,6 +351,15 @@ export default async function ProductDetailPage({
                 Read about {verse.reference} &rarr;
               </Link>
             )}
+            <div className="mt-8 border-t border-[var(--border)] pt-6">
+              <ShareButtons
+                url={absoluteUrl(`/products/${product.slug}`)}
+                title={product.name}
+                image={shareImage ? absoluteUrl(shareImage) : undefined}
+                kind="product"
+                id={product.slug}
+              />
+            </div>
           </div>
         </div>
       </section>

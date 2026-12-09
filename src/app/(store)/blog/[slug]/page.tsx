@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import Markdown from "@/components/Markdown";
+import ShareButtons from "@/components/ShareButtons";
 import { getArticle, listArticles } from "@/lib/articles";
 import { absoluteUrl, jsonLdScript, SITE_NAME } from "@/lib/seo";
 
@@ -108,7 +109,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             <Markdown source={article.body} />
           </div>
 
-          <p className="mt-12">
+          <div className="mt-12 border-t border-[var(--border)] pt-6">
+            <ShareButtons url={absoluteUrl(path)} title={article.title} kind="article" id={article.slug} />
+          </div>
+
+          <p className="mt-10">
             <Link
               href="/#shop"
               className="text-sm font-bold uppercase tracking-widest text-[var(--accent)]"

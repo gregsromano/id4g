@@ -41,6 +41,8 @@ export default async function StoreLayout({
     await getSiteSettings();
   // Countdown strip in place of the banner while a drop is coming (admin switch).
   const nextDrop = dropCountdown.banner ? await getNextDrop() : null;
+  // Never throws; false while the blog is empty, which keeps Blog out of the menu.
+  const hasBlog = await hasArticles();
 
   return (
     <CartProvider>
@@ -76,7 +78,7 @@ export default async function StoreLayout({
         }
       >
         <SiteHeader
-          links={visibleNavLinks(hiddenNavItems)}
+          links={visibleNavLinks(hiddenNavItems, hasBlog)}
           banner={liveBanner(banner)}
           dropBanner={
             nextDrop
@@ -93,7 +95,7 @@ export default async function StoreLayout({
         {/* The footer sign-up shares the popup's on/off switch: /api/subscribe
             refuses requests while it is off, so the form would only fail. */}
         <SiteFooter
-          sections={siteMapSections(hiddenNavItems, await hasArticles())}
+          sections={siteMapSections(hiddenNavItems, hasBlog)}
           signupPercentOff={emailPopupEnabled ? WELCOME_PERCENT_OFF : null}
         />
         <CartDrawer />

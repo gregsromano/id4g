@@ -41,6 +41,8 @@ export const NAV_LINKS: NavLinkItem[] = [
   { id: "one-of-one", label: "1 of 1", href: "/one-of-one" },
   { id: "custom-orders", label: "Custom Orders", href: CONTACT_URL, external: true },
   { id: "about", label: "About Greg Romano", href: "/about" },
+  // Shown only once the blog has an article (see visibleNavLinks).
+  { id: "blog", label: "Blog", href: "/blog" },
   { id: "contact", label: "Contact", href: "/contact" },
 ];
 
@@ -54,9 +56,14 @@ export const NAV_ITEM_IDS: string[] = NAV_LINKS.flatMap((link) => [
  * NAV_LINKS minus whatever the admin switched off in /admin/menu. Hiding a
  * top-level item takes its dropdown with it; hiding every sub-link leaves the
  * parent as a plain link with no dropdown.
+ *
+ * Blog is also left out while the blog is empty (`hasBlog` false, see
+ * hasArticles in lib/articles.ts): a menu link to a page with nothing on it
+ * isn't worth a visitor's click. The default is false so a caller that
+ * forgets to pass it hides the link rather than showing an empty page.
  */
-export function visibleNavLinks(hiddenIds: string[]): NavLinkItem[] {
-  const hidden = new Set(hiddenIds);
+export function visibleNavLinks(hiddenIds: string[], hasBlog = false): NavLinkItem[] {
+  const hidden = new Set(hasBlog ? hiddenIds : [...hiddenIds, "blog"]);
   return NAV_LINKS.filter((link) => !hidden.has(link.id)).map((link) =>
     link.children
       ? { ...link, children: link.children.filter((child) => !hidden.has(child.id)) }
@@ -72,12 +79,12 @@ export function visibleNavLinks(hiddenIds: string[]): NavLinkItem[] {
  * out of NAV_LINKS (it doesn't belong beside Shop and Contact in the header)
  * but a site map should still list every reachable page. Items hidden in
  * /admin/menu drop out here too, and an emptied section drops out entirely.
- * `hasBlog` adds the Blog link (see hasArticles in lib/articles.ts).
+ * `hasBlog` is passed on to visibleNavLinks, which holds the Blog rule.
  */
 export type SiteMapSection = { heading: string; links: NavLinkItem[] };
 
 export function siteMapSections(hiddenIds: string[], hasBlog = false): SiteMapSection[] {
-  const links = visibleNavLinks(hiddenIds);
+  const links = visibleNavLinks(hiddenIds, hasBlog);
   const byId = (ids: string[]) => links.filter((link) => ids.includes(link.id));
 
   return [
@@ -87,11 +94,9 @@ export function siteMapSections(hiddenIds: string[], hasBlog = false): SiteMapSe
         ...byId(["home", "shop", "one-of-one"]),
         { id: "verses", label: "The Verses", href: "/verses" },
         { id: "lookbook", label: "Lookbook", href: "/lookbook" },
-        // Only once there is an article: an empty blog isn't worth a link.
-        ...(hasBlog ? [{ id: "blog", label: "Blog", href: "/blog" }] : []),
       ],
     },
-    { heading: "Company", links: byId(["about", "contact", "custom-orders"]) },
+    { heading: "Company", links: byId(["about", "blog", "contact", "custom-orders"]) },
     {
       heading: "Legal",
       links: [

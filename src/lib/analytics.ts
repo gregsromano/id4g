@@ -79,3 +79,8 @@ export function trackPurchase(order: {
     })),
   });
 }
+
+/** GA4's recommended `share` event: which pages get shared, and how. */
+export function trackShare(method: string, contentType: "product" | "article", itemId: string) {
+  send("share", { method, content_type: contentType, item_id: itemId });
+}
