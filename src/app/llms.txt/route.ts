@@ -74,7 +74,7 @@ export async function GET() {
 - Pieces are finished by hand, with details such as hand-done bleach fades, so no two are exactly alike.
 - One-of-one pieces are single originals. Once one sells, a made-to-order custom version can still be ordered.
 - Many designs carry a Bible verse, and each verse has its own page explaining it.
-- Instagram: https://instagram.com/id4gospel. TikTok: https://tiktok.com/@id4gospel.
+- Instagram: https://instagram.com/id4gospel. TikTok: https://tiktok.com/@id4gospel. YouTube: https://www.youtube.com/@id4gospel.
 
 ## Shipping and returns
 

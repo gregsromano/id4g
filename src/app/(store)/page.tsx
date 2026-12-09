@@ -95,7 +95,11 @@ export default async function Home() {
         url: absoluteUrl("/"),
         logo: absoluteUrl("/idfg-logo.webp"),
         founder: { "@type": "Person", name: "Greg Romano" },
-        sameAs: ["https://instagram.com/id4gospel", "https://tiktok.com/@id4gospel"],
+        sameAs: [
+          "https://instagram.com/id4gospel",
+          "https://tiktok.com/@id4gospel",
+          "https://www.youtube.com/@id4gospel",
+        ],
       },
       {
         "@type": "WebSite",

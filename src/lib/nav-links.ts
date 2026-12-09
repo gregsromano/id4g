@@ -17,6 +17,7 @@ export const CONTACT_URL = "https://instagram.com/id4gospel";
 export const SOCIAL_LINKS: { id: string; label: string; handle: string; href: string }[] = [
   { id: "instagram", label: "Instagram", handle: "@id4gospel", href: "https://instagram.com/id4gospel" },
   { id: "tiktok", label: "TikTok", handle: "@id4gospel", href: "https://tiktok.com/@id4gospel" },
+  { id: "youtube", label: "YouTube", handle: "@id4gospel", href: "https://www.youtube.com/@id4gospel" },
 ];
 
 export type NavLinkItem = {
