@@ -9,6 +9,16 @@
 
 export const CONTACT_URL = "https://instagram.com/id4gospel";
 
+/**
+ * The brand's social accounts, shown as icons in the footer
+ * (components/SocialLinks.tsx). Adding an account here needs a matching
+ * icon there.
+ */
+export const SOCIAL_LINKS: { id: string; label: string; handle: string; href: string }[] = [
+  { id: "instagram", label: "Instagram", handle: "@id4gospel", href: "https://instagram.com/id4gospel" },
+  { id: "tiktok", label: "TikTok", handle: "@id4gospel", href: "https://tiktok.com/@id4gospel" },
+];
+
 export type NavLinkItem = {
   /**
    * Stable key the admin's hide/show switches are stored under. Never change
