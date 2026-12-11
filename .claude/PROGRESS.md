@@ -720,3 +720,4 @@ multi-product catalog, so its single-product assumptions no longer describe the 
 - 2026-12-08: Blog built and deployed (pages, `articles` table, `/api/blog` publish door for Social Hub); Greg published three articles. Then Blog in the top menu, a share row on articles and products, and Instagram/TikTok/YouTube icons in the footer. All live and checked.
 - 2026-12-11: Orders can be added by hand in the admin, and every order page can send or copy a review link. Live; email send not yet confirmed on production.
 - 2026-12-11: Forgot password added to the admin sign-in (emailed single-use link, 30 minutes). Live; real email not yet confirmed.
+- 2026-12-11: Added `/api/orderboard/orders`, a read-only feed of paid orders for Greg's Order Board Mac app, locked to `ORDERBOARD_API_KEY` (set in Vercel production). Privacy policy now mentions the order-tracking app copy. Checked live: 401 without the key, orders with it.
