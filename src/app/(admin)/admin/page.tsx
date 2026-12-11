@@ -51,9 +51,14 @@ export default async function AdminOrdersPage({
           <span className="section-label">Fulfillment</span>
           <h1 className="!text-4xl mt-1 text-[var(--text-primary)]">Orders</h1>
         </div>
-        <a href={exportHref} className="btn-outline !py-3 !px-6">
-          Export CSV for Pirate Ship
-        </a>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/admin/orders/new" className="btn-outline !py-3 !px-6">
+            Add order by hand
+          </Link>
+          <a href={exportHref} className="btn-outline !py-3 !px-6">
+            Export CSV for Pirate Ship
+          </a>
+        </div>
       </div>
 
       {/* Summary tiles — all figures cover OPEN orders only. */}
@@ -190,6 +195,11 @@ export default async function AdminOrdersPage({
                     {order.deliveryMethod === "pickup" && (
                       <span className="mt-1 block w-fit border border-[var(--accent)] px-2 py-0.5 text-[10px] uppercase tracking-widest text-[var(--accent)]">
                         Local pickup
+                      </span>
+                    )}
+                    {order.isManual && (
+                      <span className="mt-1 block w-fit border border-[var(--accent)] px-2 py-0.5 text-[10px] uppercase tracking-widest text-[var(--accent)]">
+                        Added by hand
                       </span>
                     )}
                     <div className="mt-1">

@@ -3,13 +3,16 @@ import "server-only";
 import { assertServiceRoleConfigured, getSupabaseAdmin } from "./supabase";
 import { verifyAdminSession } from "./admin-dal";
 import {
+  MANUAL_ORDER_PREFIX,
   OPEN_STATUSES,
+  isManualOrderSession,
   isOrderStatus,
   itemsSummaryFrom,
   orderUnitCount,
   parseItems,
   variantBreakdown,
   type AdminOrder,
+  type OrderItem,
   type OrderStatus,
   type ShippingAddress,
   type VariantBreakdownRow,
@@ -50,6 +53,7 @@ const ORDER_COLUMNS = [
   "admin_notes",
   "created_at",
   "fulfilled_at",
+  "review_requested_at",
 ].join(", ");
 
 type OrderRow = {
@@ -74,6 +78,7 @@ type OrderRow = {
   admin_notes: string | null;
   created_at: string;
   fulfilled_at: string | null;
+  review_requested_at: string | null;
 };
 
 function toAdminOrder(row: OrderRow): AdminOrder {
@@ -99,6 +104,8 @@ function toAdminOrder(row: OrderRow): AdminOrder {
     adminNotes: row.admin_notes,
     createdAt: row.created_at,
     fulfilledAt: row.fulfilled_at,
+    isManual: isManualOrderSession(row.stripe_session_id),
+    reviewRequestedAt: row.review_requested_at,
   };
 }
 
@@ -216,6 +223,52 @@ export async function listOrdersForExport(
   filter: OrderFilter = "open",
 ): Promise<AdminOrder[]> {
   return listOrders({ filter, limit: MAX_LIMIT });
+}
+
+/**
+ * Records a sale that never went through checkout, so the customer can be
+ * sent a review link (a review is always tied to an order).
+ *
+ * Saved as already `fulfilled` on the day of the sale: the customer has the
+ * piece, so it must not sit in the "to ship" queue, the units-to-pull list or
+ * the Pirate Ship export, all of which read open orders. No card was charged
+ * and no tax was collected through Stripe, so tax stays null (unknown), and
+ * the amount is only what Greg chose to type in.
+ *
+ * Nothing is emailed here. The daily review job skips these orders too (see
+ * ordersDueForReviewRequest): Greg asks for the review himself, from the
+ * order page, when he is ready.
+ */
+export async function createManualOrder(input: {
+  customerName: string;
+  customerEmail: string | null;
+  items: OrderItem[];
+  soldAt: string;
+  amountTotalCents: number | null;
+  note: string | null;
+}): Promise<string> {
+  assertServiceRoleConfigured();
+
+  const { data, error } = await getSupabaseAdmin()
+    .from("orders")
+    .insert({
+      stripe_session_id: `${MANUAL_ORDER_PREFIX}${crypto.randomUUID()}`,
+      customer_name: input.customerName,
+      customer_email: input.customerEmail,
+      amount_total: input.amountTotalCents,
+      amount_subtotal: input.amountTotalCents,
+      items: input.items,
+      items_summary: itemsSummaryFrom(input.items),
+      admin_notes: input.note,
+      status: "fulfilled",
+      created_at: input.soldAt,
+      fulfilled_at: input.soldAt,
+    })
+    .select("id")
+    .single();
+
+  if (error) fail("create manual order", error);
+  return (data as { id: string }).id;
 }
 
 type OrderUpdate = {

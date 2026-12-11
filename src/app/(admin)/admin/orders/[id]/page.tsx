@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { getOrder } from "@/lib/admin-orders";
 import { formatAddressLines, orderWeightOz } from "@/lib/fulfillment";
 import { formatPrice } from "@/lib/product";
+import ReviewRequestPanel from "@/components/admin/ReviewRequestPanel";
 import StatusPill from "@/components/admin/StatusPill";
+import { listReviewsForOrder, reviewToken } from "@/lib/reviews";
+import { absoluteUrl } from "@/lib/seo";
 import { markFulfilled, saveNote, saveTracking, unfulfill } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +19,16 @@ function formatDateTime(iso: string) {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+  });
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    // A hand-added order is stored at noon UTC on the day of the sale.
+    timeZone: "UTC",
   });
 }
 
@@ -33,6 +46,13 @@ export default async function AdminOrderDetailPage({
   const addressLines = formatAddressLines(order.shippingAddress);
   const isFulfilled = order.status === "fulfilled";
 
+  const reviews = await listReviewsForOrder(order.id);
+  // One line per product, even if the order had several sizes of it.
+  const reviewable = order.items.filter(
+    (item, i, all) => all.findIndex((x) => x.productId === item.productId) === i,
+  );
+  const canReview = order.status !== "cancelled" && reviewable.length > 0;
+
   return (
     <div className="mx-auto w-full max-w-4xl">
       <Link
@@ -49,19 +69,36 @@ export default async function AdminOrderDetailPage({
             {order.shippingName ?? order.customerName ?? "Unnamed order"}
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            {formatDateTime(order.createdAt)} · {order.id.slice(0, 8)}
+            {order.isManual ? formatDate(order.createdAt) : formatDateTime(order.createdAt)} ·{" "}
+            {order.id.slice(0, 8)}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <StatusPill status={order.status} />
-          <Link href={`/admin/orders/${order.id}/slip`} className="btn-outline !py-3 !px-6">
-            Packing slip
-          </Link>
+          {order.isManual ? (
+            <span className="inline-block border border-[var(--accent)] px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-[var(--accent)]">
+              Added by hand
+            </span>
+          ) : (
+            <>
+              <StatusPill status={order.status} />
+              <Link href={`/admin/orders/${order.id}/slip`} className="btn-outline !py-3 !px-6">
+                Packing slip
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
       <div className="mt-8 grid gap-px bg-[var(--border)] md:grid-cols-2">
-        <Panel title={order.deliveryMethod === "pickup" ? "Local pickup" : "Ship to"}>
+        <Panel
+          title={order.isManual ? "Customer" : order.deliveryMethod === "pickup" ? "Local pickup" : "Ship to"}
+        >
+          {order.isManual && (
+            <p className="text-sm leading-relaxed text-[var(--text-body)]">
+              <span className="block text-[var(--text-primary)]">{order.customerName}</span>
+              Sold outside the website. Nothing to ship, and no card was charged here.
+            </p>
+          )}
           {order.deliveryMethod === "pickup" && (
             <p className="mb-3 border border-[var(--accent)] px-3 py-2 text-xs uppercase tracking-widest text-[var(--accent)]">
               Customer collects in person — no label needed
@@ -76,7 +113,7 @@ export default async function AdminOrderDetailPage({
                 <div key={line}>{line}</div>
               ))}
             </address>
-          ) : (
+          ) : order.isManual ? null : (
             <p className="text-sm text-red-400">
               {order.deliveryMethod === "pickup"
                 ? "No address on this order."
@@ -132,14 +169,64 @@ export default async function AdminOrderDetailPage({
                 {order.amountTotal === null ? "—" : formatPrice(order.amountTotal)}
               </span>
             </div>
-            <p className="mt-3 text-xs text-[var(--text-muted)]">
-              Est. shipping weight {orderWeightOz(order.items)} oz
-            </p>
+            {!order.isManual && (
+              <p className="mt-3 text-xs text-[var(--text-muted)]">
+                Est. shipping weight {orderWeightOz(order.items)} oz
+              </p>
+            )}
           </div>
         </Panel>
       </div>
 
-      {/* Tracking */}
+      {/* Reviews */}
+      <section className="mt-8 border border-[var(--border)] p-6">
+        <span className="section-label">Review</span>
+        {!canReview ? (
+          <p className="mt-3 text-sm text-[var(--text-muted)]">
+            {order.status === "cancelled"
+              ? "Cancelled orders can't be reviewed."
+              : "No products on this order, so there is nothing to review."}
+          </p>
+        ) : (
+          <>
+            <ul className="mt-3 text-sm text-[var(--text-body)]">
+              {reviewable.map((item) => {
+                const review = reviews.find((r) => r.productId === item.productId);
+                return (
+                  <li key={item.productId} className="flex flex-wrap justify-between gap-x-4 py-1">
+                    <span>{item.name}</span>
+                    <span className={review ? "text-[var(--accent)]" : "text-[var(--text-muted)]"}>
+                      {review
+                        ? `${review.rating} of 5 stars · ${
+                            review.status === "approved"
+                              ? "showing on the site"
+                              : review.status === "pending"
+                                ? "waiting for your approval"
+                                : "hidden"
+                          }`
+                        : "Not reviewed yet"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-3 text-xs text-[var(--text-muted)]">
+              {order.reviewRequestedAt
+                ? `Review request emailed ${formatDateTime(order.reviewRequestedAt)}.`
+                : "No review request has been emailed for this order."}
+            </p>
+            <ReviewRequestPanel
+              orderId={order.id}
+              customerEmail={order.customerEmail}
+              reviewUrl={absoluteUrl(`/review/${reviewToken(order.id)}`)}
+              alreadySent={order.reviewRequestedAt !== null}
+            />
+          </>
+        )}
+      </section>
+
+      {/* Tracking and fulfillment mean nothing for a sale made in person. */}
+      {!order.isManual && (
       <section className="mt-8 border border-[var(--border)] p-6">
         <span className="section-label">Tracking</span>
         <form action={saveTracking} className="mt-4 flex flex-wrap items-end gap-3">
@@ -173,6 +260,7 @@ export default async function AdminOrderDetailPage({
           </button>
         </form>
       </section>
+      )}
 
       {/* Internal notes */}
       <section className="mt-6 border border-[var(--border)] p-6">
@@ -196,6 +284,7 @@ export default async function AdminOrderDetailPage({
       </section>
 
       {/* Fulfillment */}
+      {!order.isManual && (
       <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border border-[var(--border)] p-6">
         <div>
           <span className="section-label">Fulfillment</span>
@@ -226,6 +315,7 @@ export default async function AdminOrderDetailPage({
           </form>
         )}
       </section>
+      )}
     </div>
   );
 }

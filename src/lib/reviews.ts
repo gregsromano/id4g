@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
-import type { OrderItem } from "./fulfillment";
+import { MANUAL_ORDER_PREFIX, type OrderItem } from "./fulfillment";
 import { assertServiceRoleConfigured, getSupabaseAdmin } from "./supabase";
 
 /**
@@ -310,6 +310,11 @@ export async function ordersDueForReviewRequest(limit = 50): Promise<OrderDueFor
     .eq("status", "fulfilled")
     .is("review_requested_at", null)
     .not("customer_email", "is", null)
+    // Orders added by hand are asked from the order page, never automatically:
+    // a sale typed in with a date two weeks back must not email the customer
+    // by surprise the next morning. ("_" is a LIKE wildcard, which is fine:
+    // real ids start with "cs_", so nothing else can match "manual?".)
+    .not("stripe_session_id", "like", `${MANUAL_ORDER_PREFIX}%`)
     .lte("fulfilled_at", new Date(Date.now() - REVIEW_REQUEST_AFTER_DAYS * day).toISOString())
     .gte("fulfilled_at", new Date(Date.now() - REVIEW_REQUEST_UNTIL_DAYS * day).toISOString())
     .order("fulfilled_at", { ascending: true })
@@ -322,6 +327,26 @@ export async function ordersDueForReviewRequest(limit = 50): Promise<OrderDueFor
     customerName: row.customer_name,
     customerEmail: row.customer_email,
     items: Array.isArray(row.items) ? (row.items as OrderItem[]) : [],
+  }));
+}
+
+/** This order's reviews, for the admin order page. */
+export async function listReviewsForOrder(
+  orderId: string,
+): Promise<{ productId: string; rating: number; status: ReviewStatus }[]> {
+  assertServiceRoleConfigured();
+  const { data, error } = await getSupabaseAdmin()
+    .from("reviews")
+    .select("product_id, rating, status")
+    .eq("order_id", orderId);
+  if (error) {
+    console.error("[reviews] list for order", { code: error.code, message: error.message });
+    return [];
+  }
+  return (data as { product_id: string; rating: number; status: ReviewStatus }[]).map((r) => ({
+    productId: r.product_id,
+    rating: r.rating,
+    status: r.status,
   }));
 }
 

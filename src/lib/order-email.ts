@@ -453,6 +453,13 @@ export async function sendReviewRequest(input: {
   customerEmail: string;
   productNames: string[];
   reviewUrl: string;
+  /**
+   * Resend drops a second email with the same key for a day. The daily job
+   * wants that (one request per order). A resend from the admin passes
+   * something that changes per send, or the repeat would be swallowed while
+   * still reporting success.
+   */
+  sendKey?: string;
 }): Promise<boolean> {
   if (!process.env.ORDER_EMAIL_FROM) {
     console.warn("[order-email] review request skipped: ORDER_EMAIL_FROM not set", { order_id: input.orderId });
@@ -480,7 +487,7 @@ export async function sendReviewRequest(input: {
       <p style="margin:0 0 12px;color:#444;line-height:1.5">Your ID4G order should have arrived by now. A quick review (just a star rating and a sentence or two) helps other believers find pieces they'll love, and means a lot to a small, hand-made brand.</p>
       <p style="margin:22px 0"><a href="${esc(input.reviewUrl)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px">Leave a review</a></p>
       <p style="margin:0;color:#444;line-height:1.5">Something not right? Just reply to this email and we'll make it right.</p>`);
-  return sendEmail("review-request", input.orderId, {
+  return sendEmail("review-request", input.sendKey ? `${input.orderId}-${input.sendKey}` : input.orderId, {
     to: [input.customerEmail],
     replyTo: process.env.ORDER_REPLY_TO || notifyAddresses()[0] || null,
     subject,

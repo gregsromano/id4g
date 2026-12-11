@@ -61,6 +61,18 @@ export type OrderItem = {
   quantity: number;
 };
 
+/**
+ * Orders Greg adds by hand in the admin (a sale made in person, or before the
+ * store existed) have no Stripe session. `stripe_session_id` is unique and
+ * NOT NULL, so they get a made-up id with this prefix, and the prefix is how
+ * the rest of the app tells them apart. No extra column, so no migration.
+ */
+export const MANUAL_ORDER_PREFIX = "manual_";
+
+export function isManualOrderSession(stripeSessionId: string | null | undefined): boolean {
+  return (stripeSessionId ?? "").startsWith(MANUAL_ORDER_PREFIX);
+}
+
 export function orderWeightOz(items: OrderItem[]): number {
   const units = items.reduce((sum, item) => sum + item.quantity, 0);
   if (units === 0) return 0;
@@ -239,6 +251,10 @@ export type AdminOrder = {
   adminNotes: string | null;
   createdAt: string;
   fulfilledAt: string | null;
+  /** Added by hand in the admin, not through checkout. */
+  isManual: boolean;
+  /** When the "leave a review" email last went out; null if never. */
+  reviewRequestedAt: string | null;
 };
 
 /** Stripe's address object, as stored in the `shipping_address` jsonb column. */
