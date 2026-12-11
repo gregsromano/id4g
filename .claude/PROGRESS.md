@@ -13,6 +13,30 @@ is no staging gate.
 Two products live (`brok3n-tee`, `jesus-john-316`). Admin back office at `/admin`:
 orders/fulfillment, product catalog, lifestyle gallery, tracking import, profile.
 
+### Orders added by hand and review requests (2026-12-11, live)
+
+- **Add order by hand:** Orders page > "Add order by hand" (`/admin/orders/new`,
+  `ManualOrderForm`). Name, optional email, products with size, sale date, optional
+  amount and note. For real sales made outside the website, so the customer can review.
+- **No migration.** A hand-added order has `stripe_session_id = manual_<uuid>`; that
+  prefix is the only marker (`isManualOrderSession` in `src/lib/fulfillment.ts`). It is
+  saved as `fulfilled` on the sale date, so it stays out of the open queue, the tiles
+  and the default Pirate Ship export. Nothing is emailed on save, and the daily review
+  job skips these orders.
+- **Review section on every order page** (`ReviewRequestPanel`): per-product review
+  status, "Send review request" (emails now, can be re-sent) and "Copy review link".
+  Works on checkout orders too, whatever their status, except cancelled.
+- **How it was checked (local site, live database):** added a test order with two
+  products, saw the tag and Review section, opened the review link, submitted a test
+  review and saw "waiting for your approval" on the order; open-order tiles unchanged;
+  phone width has no overflow and 44px buttons. Test order and review deleted; counts
+  back to 3 orders, 0 reviews. Deploy `e4f8740` is Ready.
+- **Not checked:** the email itself (local dev has no RESEND key, so Send showed the
+  "didn't send" message as designed), Copy review link with a real click (the fallback
+  text showed under a scripted click), and anything in the production admin. Greg signs
+  in to localhost himself; Claude's session-token shortcut was blocked by the permission
+  check on 2026-12-11.
+
 ### Blog, sharing and social icons (2026-12-08, all live)
 
 - **Blog** at `/blog` and `/blog/<slug>`. Articles live in the `articles` table
@@ -441,6 +465,10 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
 
 ## Next step(s)
 
+- **Reviews (new, 2026-12-11):** ask Greg whether "Send review request" delivered a
+  real email from the live admin (first use is the first real test), and whether Copy
+  review link copies. He plans to add a few past buyers by hand and ask the three
+  existing `paid` orders.
 - **Blog (new, 2026-12-08):** nothing owed. Ask Greg to try the "Send…" share button on his phone. If he wants rankings for the articles, the next build is Google Search Console in Social Hub (see the vault log).
 
 1. **Done 2026-12-03:** `50OFF` and `ID4G` are both inactive in live Stripe (checked
@@ -664,3 +692,4 @@ multi-product catalog, so its single-product assumptions no longer describe the 
 - 2026-12-03: Jeff's pickup handed over; order left as `paid` at Greg's request.
 - 2026-12-07: Repo folder moved to `~/claude code/workflows/sales/id4g` (vault Information Hierarchy). Vault `outputs/path-to-25k-per-line.md` has a pricing/growth plan for ID4G (one-of-ones back to full price after Dec 31, print partner for core line, church bulk orders). No code changes.
 - 2026-12-08: Blog built and deployed (pages, `articles` table, `/api/blog` publish door for Social Hub); Greg published three articles. Then Blog in the top menu, a share row on articles and products, and Instagram/TikTok/YouTube icons in the footer. All live and checked.
+- 2026-12-11: Orders can be added by hand in the admin, and every order page can send or copy a review link. Live; email send not yet confirmed on production.
