@@ -22,11 +22,15 @@ export const metadata: Metadata = {
  * for storage, no third-party ad trackers — rather than from a generic
  * template that would claim practices the site does not have.
  *
+ * Paid orders are also copied to Order Board, the owner's own order-tracking
+ * app on his Mac and iPhone (see /api/orderboard/orders). The "How we use it"
+ * and "Keeping it safe" sections say so; keep them true if that ever changes.
+ *
  * The SMS consent wording is imported rather than retyped, so the policy
  * cannot drift from the text people actually agreed to in the popup.
  */
 
-const LAST_UPDATED = "October 7, 2026";
+const LAST_UPDATED = "December 11, 2026";
 
 export default function PrivacyPage() {
   return (
@@ -100,6 +104,12 @@ export default function PrivacyPage() {
               your signup.
             </p>
             <p className="mt-3">
+              To make and ship what you ordered, your order details (name, email,
+              shipping address and what you bought) are also kept in the order-tracking
+              app we run on our own computer and phone. That copy is used only to
+              produce and deliver your order and to keep our sales records.
+            </p>
+            <p className="mt-3">
               We do{" "}
               <strong className="text-[var(--text-primary)]">not sell or rent</strong>{" "}
               your personal information, and we do not share it for anyone else&rsquo;s
@@ -125,16 +135,19 @@ export default function PrivacyPage() {
               <li>Reply STOP to any text message to stop SMS.</li>
               <li>
                 Ask us to tell you what we hold about you, correct it, or delete it —
-                just get in touch.
+                just get in touch. That covers the copy in our order-tracking app too.
               </li>
             </ul>
           </Section>
 
           <Section title="Keeping it safe">
             <p>
-              Signup records are stored in a database that is not publicly readable, and
-              payment details never reach our servers. No system is perfectly secure, but
-              we keep what we collect to the minimum we actually need.
+              Signup and order records are stored in a database that is not publicly
+              readable, and payment details never reach our servers. The copy of your
+              order in our order-tracking app travels over an encrypted connection and is
+              kept encrypted on password-protected devices that only we use; it is not
+              sent to any outside service. No system is perfectly secure, but we keep what
+              we collect to the minimum we actually need.
             </p>
           </Section>
 
