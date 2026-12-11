@@ -496,6 +496,45 @@ export async function sendReviewRequest(input: {
   });
 }
 
+/**
+ * The "forgot password" link for an admin account, sent only to that
+ * account's own address. Returns whether it went out.
+ */
+export async function sendAdminPasswordReset(input: {
+  email: string;
+  resetUrl: string;
+  validFor: string;
+}): Promise<boolean> {
+  if (!process.env.ORDER_EMAIL_FROM) {
+    console.warn("[order-email] admin reset skipped: ORDER_EMAIL_FROM not set");
+    return false;
+  }
+  const text = [
+    "Someone asked to reset the password for the ID4G admin.",
+    "",
+    `Choose a new password: ${input.resetUrl}`,
+    "",
+    `The link works once, for ${input.validFor}.`,
+    "",
+    "If this wasn't you, ignore this email. Your password stays the same.",
+  ].join("\n");
+  const html = brandedEmail(`
+      <h1 style="margin:0 0 10px;font-size:24px">Reset your admin password</h1>
+      <p style="margin:0 0 12px;color:#444;line-height:1.5">Someone asked to reset the password for the ID4G admin.</p>
+      <p style="margin:22px 0"><a href="${esc(input.resetUrl)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;text-decoration:none;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px">Choose a new password</a></p>
+      <p style="margin:0 0 12px;color:#444;line-height:1.5">The link works once, for ${esc(input.validFor)}.</p>
+      <p style="margin:0;color:#444;line-height:1.5">If this wasn't you, ignore this email. Your password stays the same.</p>`);
+  // The link itself is unique per request, so its tail makes a fresh key each
+  // time while a retry of the same request is still de-duplicated.
+  return sendEmail("admin-reset", input.resetUrl.slice(-24), {
+    to: [input.email],
+    subject: "Reset your ID4G admin password",
+    html,
+    text,
+    senderName: "ID4G Admin",
+  });
+}
+
 /** Tells the owner a review is waiting for approval in /admin/reviews. */
 export async function sendReviewNotification(input: {
   reviewKey: string;

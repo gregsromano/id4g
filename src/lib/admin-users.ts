@@ -104,6 +104,21 @@ export async function getAdminUserById(id: string): Promise<AdminUser | null> {
   return data ? toAdminUser(data as AdminUserRow) : null;
 }
 
+/** For password reset links, which are signed over the current hash. */
+export async function getAdminUserByIdWithHash(
+  id: string,
+): Promise<(AdminUser & { passwordHash: string }) | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from("admin_users")
+    .select("id, email, password_hash, avatar_url, created_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as AdminUserRow;
+  return { ...toAdminUser(row), passwordHash: row.password_hash };
+}
+
 export async function createAdminUser(email: string, password: string): Promise<AdminUser> {
   const { data, error } = await getSupabaseAdmin()
     .from("admin_users")

@@ -13,6 +13,30 @@ is no staging gate.
 Two products live (`brok3n-tee`, `jesus-john-316`). Admin back office at `/admin`:
 orders/fulfillment, product catalog, lifestyle gallery, tracking import, profile.
 
+### Forgot password for the admin (2026-12-11, live)
+
+- **Flow:** "Forgot password?" on `/admin/login` > `/admin/forgot` (enter email) >
+  emailed link to `/admin/reset/<token>` > new password typed twice > sign in.
+  Endpoints `/api/admin/forgot` and `/api/admin/reset`; link logic in
+  `src/lib/admin-reset.ts`; email is `sendAdminPasswordReset` in `order-email.ts`.
+- **No table, no migration.** The link is `<userId>.<expiry>.<HMAC>`, signed with
+  ADMIN_SESSION_SECRET over the id, expiry and the CURRENT password hash, so it lasts
+  30 minutes and dies the moment the password changes (single use).
+- The forgot endpoint answers the same for any email and sends the mail with `after()`,
+  so neither wording nor timing reveals which emails are admins. Both endpoints are
+  rate limited (5 per 15 minutes per IP, own buckets). `proxy.ts` lets `/admin/forgot`
+  and `/admin/reset/*` through without a session cookie; nothing else changed there.
+- A reset does not sign out existing sessions (tokens are stateless; same as changing
+  the password from Profile).
+- **How it was checked (local site):** unknown email, made-up and altered links, short
+  and mismatched passwords, logged-out access to other admin pages (still redirected),
+  then a full reset on a temporary `zz-reset-test-…@example.com` admin account created
+  with Greg's OK: new password signed in, wrong one refused, used link dead. The test
+  account was deleted; one admin remains and its row was not modified.
+- **Not checked:** the real email (no mail service locally; dev prints the link to the
+  server log instead, production never does). First real request on the live site is
+  the test.
+
 ### Orders added by hand and review requests (2026-12-11, live)
 
 - **Add order by hand:** Orders page > "Add order by hand" (`/admin/orders/new`,
@@ -465,6 +489,8 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
 
 ## Next step(s)
 
+- **Forgot password (new, 2026-12-11):** ask Greg whether the reset email arrives on
+  the live site (he does not need to finish the reset to check).
 - **Reviews (new, 2026-12-11):** ask Greg whether "Send review request" delivered a
   real email from the live admin (first use is the first real test), and whether Copy
   review link copies. He plans to add a few past buyers by hand and ask the three
@@ -693,3 +719,4 @@ multi-product catalog, so its single-product assumptions no longer describe the 
 - 2026-12-07: Repo folder moved to `~/claude code/workflows/sales/id4g` (vault Information Hierarchy). Vault `outputs/path-to-25k-per-line.md` has a pricing/growth plan for ID4G (one-of-ones back to full price after Dec 31, print partner for core line, church bulk orders). No code changes.
 - 2026-12-08: Blog built and deployed (pages, `articles` table, `/api/blog` publish door for Social Hub); Greg published three articles. Then Blog in the top menu, a share row on articles and products, and Instagram/TikTok/YouTube icons in the footer. All live and checked.
 - 2026-12-11: Orders can be added by hand in the admin, and every order page can send or copy a review link. Live; email send not yet confirmed on production.
+- 2026-12-11: Forgot password added to the admin sign-in (emailed single-use link, 30 minutes). Live; real email not yet confirmed.

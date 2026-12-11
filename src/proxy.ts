@@ -21,6 +21,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const ADMIN_COOKIE = "id4g_admin";
 const LOGIN_PATH = "/admin/login";
+const FORGOT_PATH = "/admin/forgot";
+const RESET_PREFIX = "/admin/reset/";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -31,6 +33,13 @@ export function proxy(request: NextRequest) {
     if (hasSessionCookie) {
       return NextResponse.redirect(new URL("/admin", request.nextUrl));
     }
+    return NextResponse.next();
+  }
+
+  // "Forgot password" has to work for someone who can't sign in. These two
+  // pages show nothing private: one asks for an email, the other only renders
+  // its form for a valid, unexpired reset link (checked on the server).
+  if (pathname === FORGOT_PATH || pathname.startsWith(RESET_PREFIX)) {
     return NextResponse.next();
   }
 
