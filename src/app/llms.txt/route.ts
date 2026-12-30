@@ -78,7 +78,7 @@ export async function GET() {
 
 ## Shipping and returns
 
-- Ships within the United States only. The shipping cost is shown on each product page and at checkout.
+- Ships within the United States only. Shipping is currently free on every order; if that ever changes, the cost is shown at checkout.
 - In-stock items ship within 7-10 business days of the order, then usually arrive 2-5 business days later.
 - Custom versions of one-of-one pieces are made to order and take up to about a month before they ship.
 - All sales are final; there are no refunds. Regular items can be exchanged for a different size within 14 days of delivery if unworn with tags on. The customer pays return shipping.

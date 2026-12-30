@@ -16,11 +16,12 @@ export const metadata: Metadata = {
  * (ProductPurchasePanel), the Product schema and the order email must all say
  * the same thing. Change them together.
  *
- * Shipping prices are deliberately not quoted here: they're set per product
- * and shown on each product page, so a number here could go stale.
+ * Shipping is free on every order for now. The prices themselves are set per
+ * product in the admin, so if any product starts charging for shipping, update
+ * the shipping line here, the description above and llms.txt.
  */
 
-const LAST_UPDATED = "November 28, 2026";
+const LAST_UPDATED = "December 30, 2026";
 
 export default function ReturnsPage() {
   return (
@@ -39,7 +40,8 @@ export default function ReturnsPage() {
             <ul className="list-disc space-y-2 pl-5">
               <li>We ship within the United States only.</li>
               <li>
-                Shipping cost is shown on each product page and at checkout before you pay.
+                Shipping is currently free on every order. If that ever changes, you&rsquo;ll see the
+                cost at checkout before you pay.
               </li>
               <li>
                 Every piece is finished by hand. In-stock items ship within 7&ndash;10
