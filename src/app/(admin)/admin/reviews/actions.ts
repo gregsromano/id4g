@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireAdmin } from "@/lib/admin-dal";
-import { deleteReview, setReviewStatus, type ReviewStatus } from "@/lib/reviews";
+import { deleteReview, removeReviewMedia, setReviewStatus, type ReviewStatus } from "@/lib/reviews";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,6 +17,15 @@ export async function setReviewStatusAction(id: string, status: ReviewStatus): P
   await setReviewStatus(id, status);
   revalidatePath("/admin/reviews");
   // Stars and reviews show on product pages across the storefront.
+  revalidatePath("/", "layout");
+}
+
+/** Takes one photo or clip off a review and out of storage; the review stays. */
+export async function removeReviewMediaAction(id: string, path: string): Promise<void> {
+  await requireAdmin();
+  if (!UUID_RE.test(id)) throw new Error("Invalid review id");
+  await removeReviewMedia(id, String(path ?? ""));
+  revalidatePath("/admin/reviews");
   revalidatePath("/", "layout");
 }
 

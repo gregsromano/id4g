@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
         hostname: "*.supabase.co",
         pathname: "/storage/v1/object/public/images/**",
       },
+      // Customer photos on reviews (bucket review-media).
+      {
+        protocol: "https",
+        hostname: "*.supabase.co",
+        pathname: "/storage/v1/object/public/review-media/**",
+      },
       // Local Supabase (supabase start) serves Storage from 127.0.0.1.
       {
         protocol: "http",

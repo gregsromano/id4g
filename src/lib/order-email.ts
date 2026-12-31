@@ -542,17 +542,27 @@ export async function sendReviewNotification(input: {
   authorName: string;
   rating: number;
   body: string;
+  photos?: number;
+  videos?: number;
 }): Promise<void> {
   const stars = "★".repeat(input.rating) + "☆".repeat(5 - input.rating);
   const adminUrl = absoluteUrl("/admin/reviews");
+  const attached = [
+    input.photos ? `${input.photos} photo${input.photos === 1 ? "" : "s"}` : "",
+    input.videos ? `${input.videos} video${input.videos === 1 ? "" : "s"}` : "",
+  ]
+    .filter(Boolean)
+    .join(" and ");
+  const attachedLine = attached ? `With ${attached}. See them in the admin before approving.` : "";
   await sendEmail("review-notify", input.reviewKey, {
     to: notifyAddresses(),
     subject: `New ${input.rating}-star review to approve: ${input.productName}`,
-    text: `${stars} from ${input.authorName} on ${input.productName}\n\n${input.body || "(no text)"}\n\nApprove or hide it: ${adminUrl}`,
+    text: `${stars} from ${input.authorName} on ${input.productName}\n\n${input.body || "(no text)"}${attachedLine ? `\n\n${attachedLine}` : ""}\n\nApprove or hide it: ${adminUrl}`,
     html: `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#111;max-width:560px">
       <p style="font-size:20px;margin:0;color:#e0a100">${stars}</p>
       <p style="margin:6px 0 0"><strong>${esc(input.authorName)}</strong> on <strong>${esc(input.productName)}</strong></p>
       <p style="margin:12px 0;line-height:1.5;color:#333">${input.body ? esc(input.body) : "<em>(no text)</em>"}</p>
+      ${attachedLine ? `<p style="margin:12px 0;color:#333">${esc(attachedLine)}</p>` : ""}
       <p><a href="${esc(adminUrl)}" style="display:inline-block;background:#111;color:#fff;padding:10px 16px;text-decoration:none">Approve or hide it</a></p>
     </div>`,
   });

@@ -39,8 +39,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
               How&rsquo;s your order{order.firstName ? `, ${order.firstName}` : ""}?
             </h1>
             <p className="mt-4 max-w-xl text-[var(--text-body)]">
-              A star rating and a sentence or two helps other believers find pieces they&rsquo;ll
-              love. Reviews appear on the site once approved.
+              A star rating and a sentence or two, plus a photo or a quick clip if you like, helps
+              other believers find pieces they&rsquo;ll love. Reviews appear on the site once
+              approved.
             </p>
 
             <div className="mt-12 space-y-12">

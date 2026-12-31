@@ -13,6 +13,7 @@ import {
 import { COLORS_BY_SLUG } from "@/lib/product-colors";
 import { isVideoUrl } from "@/lib/media";
 import { getSiteSettings } from "@/lib/settings";
+import ReviewMediaStrip from "@/components/ReviewMediaStrip";
 import { listApprovedReviews, reviewSummary } from "@/lib/reviews";
 import { getProductBySlug, listActiveProducts } from "@/lib/products";
 import { absoluteUrl, categoryPage, jsonLdScript, SITE_NAME, toMetaDescription } from "@/lib/seo";
@@ -391,6 +392,7 @@ export default async function ProductDetailPage({
                     {r.body && (
                       <p className="mt-3 whitespace-pre-line text-[var(--text-body)]">{r.body}</p>
                     )}
+                    <ReviewMediaStrip media={r.media} authorName={r.authorName} />
                   </li>
                 ))}
               </ul>

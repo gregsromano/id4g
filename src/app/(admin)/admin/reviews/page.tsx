@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import AdminReviewMedia from "@/components/admin/AdminReviewMedia";
 import ReviewActions from "@/components/admin/ReviewActions";
 import { listReviewsForAdmin, REVIEW_REQUEST_AFTER_DAYS, type ReviewStatus } from "@/lib/reviews";
 
@@ -90,6 +91,9 @@ export default async function AdminReviewsPage({
               </p>
               {review.body && (
                 <p className="mt-3 whitespace-pre-line text-sm text-[var(--text-body)]">{review.body}</p>
+              )}
+              {review.media.length > 0 && (
+                <AdminReviewMedia reviewId={review.id} authorName={review.authorName} media={review.media} />
               )}
               <div className="mt-4">
                 <ReviewActions id={review.id} status={review.status} />

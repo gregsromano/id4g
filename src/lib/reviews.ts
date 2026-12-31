@@ -19,6 +19,11 @@ import { assertServiceRoleConfigured, getSupabaseAdmin } from "./supabase";
 
 export type ReviewStatus = "pending" | "approved" | "rejected";
 
+/** A customer photo or clip on a review, as stored in reviews.media. */
+export type ReviewMediaItem = { path: string; kind: "image" | "video" };
+/** The same, with the public URL to show it at. */
+export type ReviewMedia = ReviewMediaItem & { url: string };
+
 export type Review = {
   id: string;
   productId: string;
@@ -28,6 +33,7 @@ export type Review = {
   body: string;
   status: ReviewStatus;
   createdAt: string;
+  media: ReviewMedia[];
 };
 
 export type ReviewSummary = { count: number; average: number };
@@ -41,9 +47,10 @@ type ReviewRow = {
   body: string;
   status: ReviewStatus;
   created_at: string;
+  media?: unknown;
 };
 
-const REVIEW_COLUMNS = "id, product_id, order_id, author_name, rating, body, status, created_at";
+const REVIEW_COLUMNS = "id, product_id, order_id, author_name, rating, body, status, created_at, media";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -53,6 +60,142 @@ const REVIEW_REQUEST_UNTIL_DAYS = 45;
 
 export const MAX_REVIEW_LENGTH = 2000;
 export const MAX_AUTHOR_LENGTH = 60;
+
+// ---------------------------------------------------------------------------
+// Review photos and clips (bucket: review-media, migration 20261231000001)
+// ---------------------------------------------------------------------------
+
+export const REVIEW_MEDIA_BUCKET = "review-media";
+export const MAX_REVIEW_IMAGES = 3;
+export const MAX_REVIEW_VIDEOS = 1;
+/** Signed upload tokens handed out per product per order, retries included. */
+const MAX_REVIEW_UPLOADS = 12;
+
+/**
+ * Types a customer may upload. iPhone video is QuickTime (.mov); iPhone
+ * photos arrive as JPEG because Safari converts HEIC when the page asks for
+ * images. HEIC itself is refused: most browsers can't show it.
+ */
+export const REVIEW_MEDIA_TYPES: Record<string, { ext: string; kind: "image" | "video" }> = {
+  "image/jpeg": { ext: "jpg", kind: "image" },
+  "image/png": { ext: "png", kind: "image" },
+  "image/webp": { ext: "webp", kind: "image" },
+  "video/mp4": { ext: "mp4", kind: "video" },
+  "video/quicktime": { ext: "mov", kind: "video" },
+};
+
+const MEDIA_PATH_RE =
+  /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|mp4|mov)$/i;
+
+function mediaKindOf(path: string): "image" | "video" {
+  return /\.(mp4|mov)$/i.test(path) ? "video" : "image";
+}
+
+function mediaFolder(orderId: string, productId: string): string {
+  return `${orderId}/${productId}`;
+}
+
+export function reviewMediaUrl(path: string): string {
+  return getSupabaseAdmin().storage.from(REVIEW_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Parses the jsonb column defensively: anything malformed is dropped. */
+function parseMedia(raw: unknown): ReviewMediaItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (m): m is ReviewMediaItem =>
+        !!m && typeof m === "object" && typeof (m as ReviewMediaItem).path === "string" &&
+        MEDIA_PATH_RE.test((m as ReviewMediaItem).path),
+    )
+    .map((m) => ({ path: m.path, kind: mediaKindOf(m.path) }));
+}
+
+/** Files already in this order + product's upload folder. */
+async function listMediaFolder(orderId: string, productId: string): Promise<string[]> {
+  const folder = mediaFolder(orderId, productId);
+  const { data, error } = await getSupabaseAdmin()
+    .storage.from(REVIEW_MEDIA_BUCKET)
+    .list(folder, { limit: 100 });
+  if (error) fail("list review uploads", error);
+  return (data ?? []).filter((f) => f.id).map((f) => `${folder}/${f.name}`);
+}
+
+async function removeMediaFiles(paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await getSupabaseAdmin().storage.from(REVIEW_MEDIA_BUCKET).remove(paths);
+  // A leftover file is harmless (nothing links to it); don't fail the action.
+  if (error) console.error("[reviews] remove media", { message: error.message });
+}
+
+export type ReviewUploadSlot = { ok: true; path: string; token: string } | { ok: false; message: string };
+
+/**
+ * One signed upload token for a customer's photo or clip, so the browser
+ * sends the file straight to Storage (Vercel caps a request at 4.5MB). The
+ * caller has already checked the review link and that the product is in the
+ * order and not yet reviewed. Size is enforced by the bucket itself.
+ */
+export async function createReviewUploadSlot(
+  orderId: string,
+  productId: string,
+  contentType: string,
+): Promise<ReviewUploadSlot> {
+  assertServiceRoleConfigured();
+  const type = REVIEW_MEDIA_TYPES[contentType];
+  if (!type) {
+    return {
+      ok: false,
+      message: contentType.startsWith("image/")
+        ? "That photo format isn't supported. Try a JPEG or PNG."
+        : "That file type isn't supported. Use a photo or an MP4 or MOV video.",
+    };
+  }
+  const existing = await listMediaFolder(orderId, productId);
+  if (existing.length >= MAX_REVIEW_UPLOADS) {
+    return { ok: false, message: "That's the most files this review can take." };
+  }
+  const path = `${mediaFolder(orderId, productId)}/${crypto.randomUUID()}.${type.ext}`;
+  const { data, error } = await getSupabaseAdmin()
+    .storage.from(REVIEW_MEDIA_BUCKET)
+    .createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("[reviews] signed upload", { message: error?.message });
+    return { ok: false, message: "Couldn't start the upload. Please try again." };
+  }
+  return { ok: true, path: data.path, token: data.token };
+}
+
+/**
+ * Checks the files a customer attached to their review: each must be in this
+ * order + product's folder and actually uploaded, within the 3 photo / 1
+ * video limit. Anything else in the folder (removed before submitting, or a
+ * failed retry) is deleted. Returns an error sentence or the media to save.
+ */
+export async function settleReviewMedia(
+  orderId: string,
+  productId: string,
+  paths: string[],
+): Promise<{ media: ReviewMediaItem[] } | { error: string }> {
+  const folder = mediaFolder(orderId, productId);
+  const wanted = [...new Set(paths.map(String))];
+  if (wanted.some((p) => !p.startsWith(`${folder}/`) || !MEDIA_PATH_RE.test(p))) {
+    return { error: "One of the files didn't upload properly. Remove it and try again." };
+  }
+  const uploaded = new Set(await listMediaFolder(orderId, productId));
+  if (wanted.some((p) => !uploaded.has(p))) {
+    return { error: "One of the files didn't finish uploading. Remove it and try again." };
+  }
+  const media = wanted.map((path) => ({ path, kind: mediaKindOf(path) }));
+  if (media.filter((m) => m.kind === "image").length > MAX_REVIEW_IMAGES) {
+    return { error: `Up to ${MAX_REVIEW_IMAGES} photos, please.` };
+  }
+  if (media.filter((m) => m.kind === "video").length > MAX_REVIEW_VIDEOS) {
+    return { error: "Just one video, please." };
+  }
+  await removeMediaFiles([...uploaded].filter((p) => !wanted.includes(p)));
+  return { media };
+}
 
 function toReview(row: ReviewRow): Review {
   return {
@@ -64,6 +207,7 @@ function toReview(row: ReviewRow): Review {
     body: row.body,
     status: row.status,
     createdAt: row.created_at,
+    media: parseMedia(row.media).map((m) => ({ ...m, url: reviewMediaUrl(m.path) })),
   };
 }
 
@@ -225,6 +369,7 @@ export async function createReview(input: {
   authorName: string;
   rating: number;
   body: string;
+  media: ReviewMediaItem[];
 }): Promise<boolean> {
   assertServiceRoleConfigured();
   const { error } = await getSupabaseAdmin().from("reviews").insert({
@@ -233,6 +378,9 @@ export async function createReview(input: {
     author_name: input.authorName,
     rating: input.rating,
     body: input.body,
+    // Left out when empty so a review without media still saves if the
+    // media column were ever missing.
+    ...(input.media.length > 0 ? { media: input.media } : {}),
   });
   if (error?.code === "23505") return false;
   if (error) fail("save review", error);
@@ -282,8 +430,28 @@ export async function setReviewStatus(id: string, status: ReviewStatus): Promise
 
 export async function deleteReview(id: string): Promise<void> {
   assertServiceRoleConfigured();
-  const { error } = await getSupabaseAdmin().from("reviews").delete().eq("id", id);
+  const db = getSupabaseAdmin();
+  const { data } = await db.from("reviews").select("media").eq("id", id).maybeSingle();
+  const { error } = await db.from("reviews").delete().eq("id", id);
   if (error) fail("delete review", error);
+  await removeMediaFiles(parseMedia(data?.media).map((m) => m.path));
+}
+
+/** Takes one photo or clip off a review (and out of storage), keeping the review. */
+export async function removeReviewMedia(id: string, path: string): Promise<void> {
+  assertServiceRoleConfigured();
+  const db = getSupabaseAdmin();
+  const { data, error } = await db.from("reviews").select("media").eq("id", id).maybeSingle();
+  if (error) fail("load review media", error);
+  if (!data) return;
+  const media = parseMedia(data.media);
+  if (!media.some((m) => m.path === path)) return;
+  const { error: updateError } = await db
+    .from("reviews")
+    .update({ media: media.filter((m) => m.path !== path) })
+    .eq("id", id);
+  if (updateError) fail("update review media", updateError);
+  await removeMediaFiles([path]);
 }
 
 // ---------------------------------------------------------------------------
