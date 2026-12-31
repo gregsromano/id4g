@@ -14,7 +14,7 @@ import { COLORS_BY_SLUG } from "@/lib/product-colors";
 import { isVideoUrl } from "@/lib/media";
 import { getSiteSettings } from "@/lib/settings";
 import ReviewMediaStrip from "@/components/ReviewMediaStrip";
-import { listApprovedReviews, reviewSummary } from "@/lib/reviews";
+import { hasReviewsPage, listApprovedReviews, reviewSummary } from "@/lib/reviews";
 import { getProductBySlug, listActiveProducts } from "@/lib/products";
 import { absoluteUrl, categoryPage, jsonLdScript, SITE_NAME, toMetaDescription } from "@/lib/seo";
 import { verseForProduct } from "@/lib/verses";
@@ -120,9 +120,10 @@ export default async function ProductDetailPage({
     }
   });
 
-  const [reviews, ratings] = await Promise.all([
+  const [reviews, ratings, showAllReviewsLink] = await Promise.all([
     listApprovedReviews(product.id),
     reviewSummary(product.id),
+    hasReviewsPage(),
   ]);
 
   // "You may also like": same category first, then the rest of the catalog.
@@ -396,6 +397,14 @@ export default async function ProductDetailPage({
                   </li>
                 ))}
               </ul>
+              {showAllReviewsLink && (
+                <Link
+                  href="/reviews"
+                  className="mt-8 inline-flex min-h-11 items-center text-xs uppercase tracking-widest text-[var(--accent)] hover:underline"
+                >
+                  See all reviews
+                </Link>
+              )}
             </>
           )}
         </div>

@@ -270,7 +270,15 @@ export async function createManualOrderAction(
     .map((value) => String(value))
     .filter((value) => value.trim() !== "")
     .slice(0, MAX_MANUAL_ITEMS);
-  if (lines.length === 0) return { error: "Choose at least one product they bought." };
+  // Custom pieces that aren't products on the store: just a name each.
+  const customNames = formData
+    .getAll("custom_item")
+    .map((value) => String(value).trim().replace(/\s+/g, " ").slice(0, 120))
+    .filter((value) => value !== "")
+    .slice(0, MAX_MANUAL_ITEMS);
+  if (lines.length === 0 && customNames.length === 0) {
+    return { error: "Choose at least one product they bought, or add a custom item." };
+  }
 
   const items: OrderItem[] = [];
   for (const line of lines) {
@@ -299,6 +307,21 @@ export async function createManualOrderAction(
       unitPriceCents: null,
       unitWeightOz: product.weightOz ?? UNIT_WEIGHT_OZ,
       quantity: 1,
+    });
+  }
+
+  for (const name of customNames) {
+    items.push({
+      // Its own random id: no product has it, and the review of this line
+      // is keyed on it (reviews.custom_item_id).
+      productId: crypto.randomUUID(),
+      variantId: "custom",
+      name,
+      variantLabel: "Custom piece",
+      unitPriceCents: null,
+      unitWeightOz: UNIT_WEIGHT_OZ,
+      quantity: 1,
+      custom: true,
     });
   }
 

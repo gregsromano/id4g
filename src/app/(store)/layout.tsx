@@ -9,6 +9,7 @@ import { siteMapSections, visibleNavLinks } from "@/lib/nav-links";
 import { getSiteSettings, liveBanner } from "@/lib/settings";
 import { getNextDrop } from "@/lib/products";
 import { hasArticles } from "@/lib/articles";
+import { hasReviewsPage } from "@/lib/reviews";
 import { CardCountdownProvider } from "@/components/Countdown";
 import { WELCOME_PERCENT_OFF } from "@/lib/subscribers";
 
@@ -43,6 +44,8 @@ export default async function StoreLayout({
   const nextDrop = dropCountdown.banner ? await getNextDrop() : null;
   // Never throws; false while the blog is empty, which keeps Blog out of the menu.
   const hasBlog = await hasArticles();
+  // Reviews joins the footer once there are enough approved reviews.
+  const hasReviews = await hasReviewsPage();
 
   return (
     <CartProvider>
@@ -95,7 +98,7 @@ export default async function StoreLayout({
         {/* The footer sign-up shares the popup's on/off switch: /api/subscribe
             refuses requests while it is off, so the form would only fail. */}
         <SiteFooter
-          sections={siteMapSections(hiddenNavItems, hasBlog)}
+          sections={siteMapSections(hiddenNavItems, hasBlog, hasReviews)}
           signupPercentOff={emailPopupEnabled ? WELCOME_PERCENT_OFF : null}
         />
         <CartDrawer />

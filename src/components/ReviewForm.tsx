@@ -263,7 +263,14 @@ export default function ReviewForm({
             {attachments.map((a) => (
               <li key={a.id} className="w-24">
                 <div className="relative h-24 w-24 overflow-hidden border border-[var(--border)] bg-[var(--bg-section-alt)]">
-                  {a.kind === "image" ? (
+                  {/* While uploading the box shows only the spinner, never
+                      the spinner over the picture (nothing drawn on top of
+                      anything else). */}
+                  {a.state === "uploading" ? (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <span className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--accent)]" />
+                    </div>
+                  ) : a.kind === "image" ? (
                     // A local preview (blob: URL), which next/image can't load.
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={a.previewUrl} alt="" className="h-full w-full object-cover" />
@@ -275,11 +282,6 @@ export default function ReviewForm({
                       preload="metadata"
                       className="h-full w-full object-cover"
                     />
-                  )}
-                  {a.state === "uploading" && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/60">
-                      <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                    </div>
                   )}
                 </div>
                 <p className="mt-1 truncate text-xs text-[var(--text-muted)]">

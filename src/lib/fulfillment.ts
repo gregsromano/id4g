@@ -59,6 +59,12 @@ export type OrderItem = {
   unitPriceCents: number | null;
   unitWeightOz: number;
   quantity: number;
+  /**
+   * A custom piece Greg added by hand that isn't a product on the store.
+   * productId is then a random id of its own (no product has it), name is
+   * what he typed, and variantId is "custom".
+   */
+  custom?: boolean;
 };
 
 /**

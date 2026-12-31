@@ -3,6 +3,8 @@ import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { MANUAL_ORDER_PREFIX, type OrderItem } from "./fulfillment";
+import { isVideoUrl } from "./media";
+import { getSiteSettings } from "./settings";
 import { assertServiceRoleConfigured, getSupabaseAdmin } from "./supabase";
 
 /**
@@ -26,7 +28,12 @@ export type ReviewMedia = ReviewMediaItem & { url: string };
 
 export type Review = {
   id: string;
-  productId: string;
+  /** Null for a review of a custom piece (see customItemName). */
+  productId: string | null;
+  /** The order line it reviews: productId, or a custom piece's own id. */
+  itemId: string;
+  /** Set for a review of a custom piece that isn't on the store. */
+  customItemName: string | null;
   orderId: string | null;
   authorName: string;
   rating: number;
@@ -40,7 +47,9 @@ export type ReviewSummary = { count: number; average: number };
 
 type ReviewRow = {
   id: string;
-  product_id: string;
+  product_id: string | null;
+  custom_item_id?: string | null;
+  custom_item_name?: string | null;
   order_id: string | null;
   author_name: string;
   rating: number;
@@ -50,7 +59,8 @@ type ReviewRow = {
   media?: unknown;
 };
 
-const REVIEW_COLUMNS = "id, product_id, order_id, author_name, rating, body, status, created_at, media";
+const REVIEW_COLUMNS =
+  "id, product_id, custom_item_id, custom_item_name, order_id, author_name, rating, body, status, created_at, media";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -201,6 +211,8 @@ function toReview(row: ReviewRow): Review {
   return {
     id: row.id,
     productId: row.product_id,
+    itemId: row.product_id ?? row.custom_item_id ?? "",
+    customItemName: row.product_id ? null : (row.custom_item_name ?? null),
     orderId: row.order_id,
     authorName: row.author_name,
     rating: row.rating,
@@ -287,6 +299,78 @@ export async function reviewSummary(productId: string): Promise<ReviewSummary> {
 }
 
 // ---------------------------------------------------------------------------
+// The /reviews page (every approved review, store products and custom pieces)
+// ---------------------------------------------------------------------------
+
+export type StoreReview = Review & {
+  productName: string;
+  productSlug: string | null;
+  productImageUrl: string | null;
+};
+
+/** Approved reviews shown on /reviews: the link appears in the footer from this many. */
+export const REVIEWS_PAGE_MINIMUM = 5;
+
+export async function listAllApprovedReviews(limit = 200): Promise<StoreReview[]> {
+  assertServiceRoleConfigured();
+  const { data, error } = await getSupabaseAdmin()
+    .from("reviews")
+    .select(`${REVIEW_COLUMNS}, products (name, slug, images)`)
+    .eq("status", "approved")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.error("[reviews] list all approved", { code: error.code, message: error.message });
+    return [];
+  }
+  type Row = ReviewRow & {
+    products: { name: string; slug: string; images: { url: string; position: number }[] | null } | null;
+  };
+  return (data as unknown as Row[])
+    .map((row) => {
+      // First photo, skipping clips: next/image can't show a video.
+      const cover = row.products
+        ? [...(row.products.images ?? [])]
+            .sort((a, b) => a.position - b.position)
+            .find((image) => !isVideoUrl(image.url))
+        : undefined;
+      return {
+        ...toReview(row),
+        productName: row.products?.name ?? row.custom_item_name ?? "",
+        productSlug: row.products?.slug ?? null,
+        productImageUrl: cover?.url ?? null,
+      };
+    })
+    // A product deleted since (its reviews cascade away, but be safe).
+    .filter((r) => r.productName !== "");
+}
+
+/**
+ * Whether to link to /reviews (footer, product pages, sitemap): enough
+ * approved reviews, and not switched off in /admin/menu. Never throws.
+ */
+export async function hasReviewsPage(): Promise<boolean> {
+  try {
+    const { hiddenNavItems } = await getSiteSettings();
+    if (hiddenNavItems.includes("reviews")) return false;
+    return (await countApprovedReviews()) >= REVIEWS_PAGE_MINIMUM;
+  } catch {
+    return false;
+  }
+}
+
+/** How many approved reviews there are, for the footer link and the menu switch. */
+export async function countApprovedReviews(): Promise<number> {
+  assertServiceRoleConfigured();
+  const { count, error } = await getSupabaseAdmin()
+    .from("reviews")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "approved");
+  if (error) return 0;
+  return count ?? 0;
+}
+
+// ---------------------------------------------------------------------------
 // The review form
 // ---------------------------------------------------------------------------
 
@@ -294,7 +378,10 @@ export type ReviewableOrder = {
   orderId: string;
   firstName: string | null;
   products: {
+    /** The order line's id: the product's id, or a custom piece's own id. */
     productId: string;
+    /** A custom piece added by hand, not a product on the store. */
+    custom: boolean;
     name: string;
     slug: string | null;
     imageUrl: string | null;
@@ -322,10 +409,15 @@ export async function getReviewableOrder(orderId: string): Promise<ReviewableOrd
   );
   if (items.length === 0) return null;
 
-  const productIds = items.map((item) => item.productId).filter((id) => UUID_RE.test(id));
+  const productIds = items
+    .filter((item) => !item.custom)
+    .map((item) => item.productId)
+    .filter((id) => UUID_RE.test(id));
   const [{ data: products }, { data: reviews }] = await Promise.all([
-    db.from("products").select("id, slug, images").in("id", productIds),
-    db.from("reviews").select("product_id, rating, status").eq("order_id", orderId),
+    productIds.length > 0
+      ? db.from("products").select("id, slug, images").in("id", productIds)
+      : Promise.resolve({ data: [] }),
+    db.from("reviews").select("product_id, custom_item_id, rating, status").eq("order_id", orderId),
   ]);
 
   const byId = new Map(
@@ -334,22 +426,27 @@ export async function getReviewableOrder(orderId: string): Promise<ReviewableOrd
     ),
   );
   const reviewed = new Map(
-    ((reviews ?? []) as { product_id: string; rating: number; status: ReviewStatus }[]).map((r) => [
-      r.product_id,
-      { rating: r.rating, status: r.status },
-    ]),
+    (
+      (reviews ?? []) as {
+        product_id: string | null;
+        custom_item_id: string | null;
+        rating: number;
+        status: ReviewStatus;
+      }[]
+    ).map((r) => [r.product_id ?? r.custom_item_id, { rating: r.rating, status: r.status }]),
   );
 
   return {
     orderId,
     firstName: (order.customer_name ?? "").trim().split(/\s+/)[0] || null,
     products: items.map((item) => {
-      const product = byId.get(item.productId);
+      const product = item.custom ? undefined : byId.get(item.productId);
       const cover = product
         ? [...(product.images ?? [])].sort((a, b) => a.position - b.position)[0]
         : undefined;
       return {
         productId: item.productId,
+        custom: item.custom === true,
         name: item.name,
         slug: product?.slug ?? null,
         imageUrl: cover?.url ?? null,
@@ -365,7 +462,10 @@ export async function getReviewableOrder(orderId: string): Promise<ReviewableOrd
  */
 export async function createReview(input: {
   orderId: string;
+  /** The order line's id: a product id, or a custom piece's own id. */
   productId: string;
+  /** Set when the line is a custom piece: its name. */
+  customItemName: string | null;
   authorName: string;
   rating: number;
   body: string;
@@ -374,7 +474,9 @@ export async function createReview(input: {
   assertServiceRoleConfigured();
   const { error } = await getSupabaseAdmin().from("reviews").insert({
     order_id: input.orderId,
-    product_id: input.productId,
+    ...(input.customItemName
+      ? { product_id: null, custom_item_id: input.productId, custom_item_name: input.customItemName }
+      : { product_id: input.productId }),
     author_name: input.authorName,
     rating: input.rating,
     body: input.body,
@@ -406,7 +508,7 @@ export async function listReviewsForAdmin(status?: ReviewStatus): Promise<AdminR
   return (data as unknown as (ReviewRow & { products: { name: string; slug: string } | null })[]).map(
     (row) => ({
       ...toReview(row),
-      productName: row.products?.name ?? "(deleted product)",
+      productName: row.products?.name ?? row.custom_item_name ?? "(deleted product)",
       productSlug: row.products?.slug ?? null,
     }),
   );
@@ -505,14 +607,17 @@ export async function listReviewsForOrder(
   assertServiceRoleConfigured();
   const { data, error } = await getSupabaseAdmin()
     .from("reviews")
-    .select("product_id, rating, status")
+    .select("product_id, custom_item_id, rating, status")
     .eq("order_id", orderId);
   if (error) {
     console.error("[reviews] list for order", { code: error.code, message: error.message });
     return [];
   }
-  return (data as { product_id: string; rating: number; status: ReviewStatus }[]).map((r) => ({
-    productId: r.product_id,
+  return (
+    data as { product_id: string | null; custom_item_id: string | null; rating: number; status: ReviewStatus }[]
+  ).map((r) => ({
+    // Matches the order line: the product id, or a custom piece's own id.
+    productId: r.product_id ?? r.custom_item_id ?? "",
     rating: r.rating,
     status: r.status,
   }));

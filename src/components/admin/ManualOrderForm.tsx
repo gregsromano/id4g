@@ -11,7 +11,8 @@ export type ManualOrderProduct = {
   variants: { id: string; label: string }[];
 };
 
-type Line = { key: number; productId: string; variantId: string };
+/** A store product (productId + size), or a custom piece that isn't on the store (customName). */
+type Line = { key: number; productId: string; variantId: string; custom?: boolean; customName?: string };
 
 const FIELD =
   "w-full border border-[var(--border)] bg-[var(--bg-section-alt)] px-3 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]";
@@ -63,6 +64,35 @@ export default function ManualOrderForm({ products }: { products: ManualOrderPro
         <legend className={LABEL}>What they bought</legend>
         <div className="space-y-3">
           {lines.map((line) => {
+            if (line.custom) {
+              return (
+                <div key={line.key} className="flex flex-wrap items-center gap-2">
+                  <input
+                    name="custom_item"
+                    aria-label="Custom item"
+                    required
+                    maxLength={120}
+                    autoComplete="off"
+                    value={line.customName ?? ""}
+                    onChange={(e) => update(line.key, { customName: e.target.value })}
+                    placeholder="Custom item, e.g. Custom denim jacket"
+                    className={`${FIELD} min-w-0 flex-[2_1_14rem]`}
+                  />
+                  <span className="text-xs uppercase tracking-widest text-[var(--text-muted)]">
+                    Not on the store
+                  </span>
+                  {lines.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setLines((current) => current.filter((l) => l.key !== line.key))}
+                      className="min-h-11 px-2 text-xs uppercase tracking-widest text-[var(--text-muted)] transition-colors hover:text-red-400"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              );
+            }
             const product = products.find((p) => p.id === line.productId);
             return (
               <div key={line.key} className="flex flex-wrap items-center gap-2">
@@ -115,16 +145,33 @@ export default function ManualOrderForm({ products }: { products: ManualOrderPro
           })}
         </div>
         {lines.length < 10 && (
-          <button
-            type="button"
-            onClick={() => {
-              setLines((current) => [...current, { key: nextKey, productId: "", variantId: "" }]);
-              setNextKey((k) => k + 1);
-            }}
-            className="mt-3 min-h-11 text-xs uppercase tracking-widest text-[var(--accent)] hover:underline"
-          >
-            + Add another product
-          </button>
+          <div className="mt-3 flex flex-wrap gap-x-6">
+            <button
+              type="button"
+              onClick={() => {
+                setLines((current) => [...current, { key: nextKey, productId: "", variantId: "" }]);
+                setNextKey((k) => k + 1);
+              }}
+              className="min-h-11 text-xs uppercase tracking-widest text-[var(--accent)] hover:underline"
+            >
+              + Add another product
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLines((current) => {
+                  // An untouched empty product line is replaced, not kept,
+                  // so a custom-only order doesn't trip "Choose a product".
+                  const kept = current.filter((l) => l.custom || l.productId !== "");
+                  return [...kept, { key: nextKey, productId: "", variantId: "", custom: true, customName: "" }];
+                });
+                setNextKey((k) => k + 1);
+              }}
+              className="min-h-11 text-xs uppercase tracking-widest text-[var(--accent)] hover:underline"
+            >
+              + Add a custom item
+            </button>
+          </div>
         )}
       </fieldset>
 

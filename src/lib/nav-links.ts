@@ -57,11 +57,19 @@ export const NAV_LINKS: NavLinkItem[] = [
   { id: "contact", label: "Contact", href: "/contact" },
 ];
 
-/** Every id the admin can hide — top-level items and dropdown sub-links. */
-export const NAV_ITEM_IDS: string[] = NAV_LINKS.flatMap((link) => [
-  link.id,
-  ...(link.children ?? []).map((child) => child.id),
-]);
+/**
+ * Links that belong in the footer's site map but not the header (which stays
+ * short and about shopping). They still get a switch in /admin/menu.
+ * Reviews also stays out until there are enough approved reviews
+ * (REVIEWS_PAGE_MINIMUM in lib/reviews.ts): a page of two looks thin.
+ */
+export const FOOTER_ONLY_LINKS: NavLinkItem[] = [{ id: "reviews", label: "Reviews", href: "/reviews" }];
+
+/** Every id the admin can hide — top-level items, dropdown sub-links and footer-only links. */
+export const NAV_ITEM_IDS: string[] = [
+  ...NAV_LINKS.flatMap((link) => [link.id, ...(link.children ?? []).map((child) => child.id)]),
+  ...FOOTER_ONLY_LINKS.map((link) => link.id),
+];
 
 /**
  * NAV_LINKS minus whatever the admin switched off in /admin/menu. Hiding a
@@ -94,9 +102,16 @@ export function visibleNavLinks(hiddenIds: string[], hasBlog = false): NavLinkIt
  */
 export type SiteMapSection = { heading: string; links: NavLinkItem[] };
 
-export function siteMapSections(hiddenIds: string[], hasBlog = false): SiteMapSection[] {
-  const links = visibleNavLinks(hiddenIds, hasBlog);
-  const byId = (ids: string[]) => links.filter((link) => ids.includes(link.id));
+export function siteMapSections(hiddenIds: string[], hasBlog = false, hasReviews = false): SiteMapSection[] {
+  const links = [
+    ...visibleNavLinks(hiddenIds, hasBlog),
+    ...FOOTER_ONLY_LINKS.filter(
+      (link) => !hiddenIds.includes(link.id) && (link.id !== "reviews" || hasReviews),
+    ),
+  ];
+  // In the order the ids are given, so Reviews sits right after About.
+  const byId = (ids: string[]) =>
+    ids.flatMap((id) => links.filter((link) => link.id === id));
 
   return [
     {
@@ -107,7 +122,7 @@ export function siteMapSections(hiddenIds: string[], hasBlog = false): SiteMapSe
         { id: "lookbook", label: "Lookbook", href: "/lookbook" },
       ],
     },
-    { heading: "Company", links: byId(["about", "blog", "contact", "custom-orders"]) },
+    { heading: "Company", links: byId(["about", "reviews", "blog", "contact", "custom-orders"]) },
     {
       heading: "Legal",
       links: [

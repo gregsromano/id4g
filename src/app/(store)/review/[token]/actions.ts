@@ -68,6 +68,7 @@ export async function submitReviewAction(
   const saved = await createReview({
     orderId,
     productId: product.productId,
+    customItemName: product.custom ? product.name : null,
     authorName,
     rating,
     body,

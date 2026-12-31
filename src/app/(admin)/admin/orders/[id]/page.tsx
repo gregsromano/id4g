@@ -217,6 +217,7 @@ export default async function AdminOrderDetailPage({
             </p>
             <ReviewRequestPanel
               orderId={order.id}
+              customerName={order.customerName}
               customerEmail={order.customerEmail}
               reviewUrl={absoluteUrl(`/review/${reviewToken(order.id)}`)}
               alreadySent={order.reviewRequestedAt !== null}

@@ -80,6 +80,9 @@ export default async function AdminReviewsPage({
                 ) : (
                   review.productName
                 )}
+                {review.customItemName && (
+                  <span className="text-[var(--text-muted)]"> (custom piece)</span>
+                )}
                 <span className="text-[var(--text-muted)]">
                   {" "}
                   ·{" "}

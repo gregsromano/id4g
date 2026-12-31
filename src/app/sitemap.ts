@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { listArticles } from "@/lib/articles";
+import { hasReviewsPage } from "@/lib/reviews";
 import { isVideoUrl } from "@/lib/media";
 import { listActiveProducts } from "@/lib/products";
 import { absoluteUrl, SITE_URL } from "@/lib/seo";
@@ -104,5 +105,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("[sitemap] failed to list articles", error);
   }
 
-  return [...staticEntries, ...productEntries, ...blogEntries];
+  // The reviews page, once it has enough on it to be worth a search listing.
+  const reviewEntries: MetadataRoute.Sitemap = (await hasReviewsPage())
+    ? [{ url: new URL("/reviews", SITE_URL).toString(), changeFrequency: "weekly" as const, priority: 0.5 }]
+    : [];
+
+  return [...staticEntries, ...productEntries, ...blogEntries, ...reviewEntries];
 }
