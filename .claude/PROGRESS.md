@@ -13,6 +13,56 @@ is no staging gate.
 Two products live (`brok3n-tee`, `jesus-john-316`). Admin back office at `/admin`:
 orders/fulfillment, product catalog, lifestyle gallery, tracking import, profile.
 
+### Review photos and video, Reviews page, custom-piece reviews (2026-12-31, live)
+
+- **Photos and a clip on reviews.** The /review page has "Add photos or a video": up
+  to 3 photos (JPEG/PNG/WebP, 20 MB) and 1 clip (MP4 or iPhone MOV, 30 s, 50 MB).
+  Files go browser -> new public bucket `review-media` through one-file signed tokens
+  (`createReviewUploadAction`, only for a valid review link, item in the order, not yet
+  reviewed; 12 tokens max per item). Path `<orderId>/<itemId>/<uuid>.<ext>`. On submit
+  `settleReviewMedia` checks each file is in that folder and uploaded, enforces 3+1,
+  and deletes unused uploads. Saved in `reviews.media` (jsonb list of {path, kind}).
+  The form works out the type from the extension when the browser leaves it blank, and
+  relabels the File, because storage-js sends a File's own type and ignores
+  `contentType` (untyped .mov was refused as application/octet-stream).
+- **Display:** `ReviewMediaStrip` (thumbnails; tap opens a solid-black full-size viewer,
+  Next/Previous, Escape). A video thumbnail says "Play" under it, never an icon over it.
+  Product pages show it under approved reviews. Admin > Reviews shows media on each
+  review with a Remove button per file (`removeReviewMediaAction`, deletes the file).
+  Deleting a review deletes its files; Hide keeps them. The new-review email says how
+  many photos/videos came with it.
+- **/reviews page:** every approved review, overall rating, All / With photos /
+  per-product (and "Custom pieces") filters, product thumbnail + link per review. No
+  review schema (Google gives stars only on product pages). Linked from the footer only
+  (`FOOTER_ONLY_LINKS` in nav-links.ts, after About) and only once 5 reviews are
+  approved (`REVIEWS_PAGE_MINIMUM`, `hasReviewsPage`); below that it is noindex and out
+  of sitemap.xml. Admin > Menu has a "Footer only" switch for it; switching it off also
+  hides "See all reviews" on product pages and the sitemap entry. 2 approved reviews
+  on 2026-12-31, so the link is not showing yet.
+- **Custom pieces:** "Add order by hand" has "+ Add a custom item" (a name only). The
+  line is stored in orders.items with its own random productId, variantId "custom",
+  `custom: true`. Its review has product_id null and custom_item_id / custom_item_name;
+  it shows on /reviews only ("Custom piece"), never on a product page.
+- **Text review link** on each order page's Review section: an `sms:?&body=` link that
+  opens Messages with "Hi <first name>! Thank you for supporting I'm Down For The
+  Gospel. Would you leave a quick review of your piece? You can add a photo or a short
+  video too: <link>". No phone number is stored.
+- **Migrations** `20261231000001_review_media` (media column + bucket) and
+  `20261231000002_review_custom_items` (product_id nullable, custom columns, check,
+  partial unique index) were applied to live with Greg's explicit yes.
+- **How it was checked (local site, live database):** test hand-added orders (no
+  email) with test files: 40 s clip refused, second video refused, 2 photos + MOV
+  uploaded and saved, unused uploads deleted, viewer/Next/Escape/phone width, admin
+  remove/delete functions run directly (files gone), custom-item review saved with
+  media and shown on /reviews (approved briefly; live had no /reviews yet), filters,
+  footer link hidden under 5, Text link message. Admin form and order-page buttons seen
+  on a temporary local page. All test orders, reviews and files deleted; 2 real reviews
+  remain. Deploys `cab7428` and `4bf433c` Ready; live /reviews is 200 and noindex.
+- **Not checked:** the real admin pages (need Greg's sign-in), saving a hand-added
+  order with a custom item through the real form, Text review link on a real iPhone,
+  and uploads from a real phone (tests used a Mac browser). HEVC iPhone clips may not
+  play in some browsers; Greg sees each clip before approving.
+
 ### Forgot password for the admin (2026-12-11, live)
 
 - **Flow:** "Forgot password?" on `/admin/login` > `/admin/forgot` (enter email) >
@@ -489,6 +539,13 @@ what DB-level verification cannot see. Worth remembering when verifying admin wo
 
 ## Next step(s)
 
+- **Reviews with photos (new, 2026-12-31):** ask Greg to do the end-to-end test he was
+  given: add an order by hand for himself with a custom item, tap "Text review link" on
+  his iPhone and send it to himself, leave a review with a photo and a video, check it
+  in Admin > Reviews (media, Remove), then delete it. This is the first run of the real
+  admin form and of uploads from a phone.
+- **Reviews page:** nothing to do until 5 reviews are approved; the footer link then
+  appears by itself. Greg can switch it off in Admin > Menu > Footer only.
 - **Forgot password (new, 2026-12-11):** ask Greg whether the reset email arrives on
   the live site (he does not need to finish the reset to check).
 - **Reviews (new, 2026-12-11):** ask Greg whether "Send review request" delivered a
@@ -721,3 +778,6 @@ multi-product catalog, so its single-product assumptions no longer describe the 
 - 2026-12-11: Orders can be added by hand in the admin, and every order page can send or copy a review link. Live; email send not yet confirmed on production.
 - 2026-12-11: Forgot password added to the admin sign-in (emailed single-use link, 30 minutes). Live; real email not yet confirmed.
 - 2026-12-11: Added `/api/orderboard/orders`, a read-only feed of paid orders for Greg's Order Board Mac app, locked to `ORDERBOARD_API_KEY` (set in Vercel production). Privacy policy now mentions the order-tracking app copy. Checked live: 401 without the key, orders with it.
+- 2026-12-31: Shipping page now says shipping is currently free on every order (merged the leftover cloud-session branch `claude/project-thread-lbdxlr`; it can be deleted). Live.
+- 2026-12-31: Reviews take up to 3 photos and a 30 s video (new `review-media` bucket, `reviews.media`); Admin can remove single files. Live, tested locally.
+- 2026-12-31: Added /reviews (footer only, appears at 5 approved reviews, menu switch), custom-item lines on hand-added orders with their own reviews, and a "Text review link" button. Two live migrations applied with Greg's OK. Real admin form and phone upload not yet tried.
